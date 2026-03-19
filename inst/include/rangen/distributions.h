@@ -470,7 +470,7 @@ namespace rangen
 	}
 
 	template <class T>
-	T rnorm(size_t n)
+	T rnorm(size_t n, double mean = 0.0, double sd = 1.0)
 	{
 		return rangen_internal::generic<T>(n, norm);
 	}
@@ -555,8 +555,9 @@ namespace rangen
 	}
 
 	template <class T>
-	T rnorm_mat(size_t nrow, size_t ncol)
+	T rnorm_mat(size_t nrow, size_t ncol, double mean = 0.0, double sd = 1.0)
 	{
+		norm.set(mean, sd);
 		return rangen_internal::generic<T>(nrow, ncol, norm);
 	}
 }

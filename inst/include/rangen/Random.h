@@ -74,9 +74,17 @@ namespace rangen
 	
 
 	class Norm : public zigg::Ziggurat {
+		double mean, sd;
 		public:
-		inline operator()(){
-			return rnorm();
+		Norm(double mean = 0, double sd = 1) : mean(mean), sd(sd) {}
+
+		void set(double mean = 0, double sd = 1) {
+			this->mean = mean;
+			this->sd = sd;
+		}
+		
+		inline double operator()(){
+			return mean + sd * zigg::Ziggurat::rnorm();
 		}
 	};
 	
@@ -170,7 +178,7 @@ namespace rangen
 		bool boosted;
 
 	public:
-		Gamma(double shape, double rate = 1.0) : shape(shape), rate(1.0 / rate)
+		Gamma(double shape, double rate) : shape(shape), rate(1.0 / rate)
 		{
 			if (shape < 1.0)
 			{
@@ -316,7 +324,7 @@ namespace rangen
 		Frechet(double shape = 1.0, double mean = 0.0, double scale = 1.0) : shape(shape), mean(mean), scale(scale) {}
 	
 		double operator()() {
-			return mean + scale * std::pow(-std::log(rng()), 1.0 / shape);
+			return mean + scale * std::pow(-std::log(rng()), -1.0 / shape);
 		}
 	};
 	
