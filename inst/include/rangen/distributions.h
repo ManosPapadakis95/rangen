@@ -472,6 +472,7 @@ namespace rangen
 	template <class T>
 	T rnorm(size_t n, double mean = 0.0, double sd = 1.0)
 	{
+		norm.set(mean, sd);
 		return rangen_internal::generic<T>(n, norm);
 	}
 
