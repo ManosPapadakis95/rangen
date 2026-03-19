@@ -41,7 +41,7 @@
 \alias{colRgumble}
 \alias{colRarcsine}
 \alias{colRnorm}
-\alias{set_seed}
+\alias{setSeed}
 \title{
 Random values simulation from various distributions
 }
@@ -64,7 +64,7 @@ Rfrechet(n, lambda = 1, mu = 0, sigma = 1)
 Rlaplace(n, mu = 0, sigma = 1)
 Rgumble(n, mu = 0, sigma = 1)
 Rarcsine(n, min = 0, max = 1)
-Rnorm(n)
+Rnorm(n, mean = 0, sd = 1)
 Runif.mat(nrow, ncol, min = 0, max = 1) 
 Rbeta.mat(nrow, ncol, alpha, beta)
 Rexp.mat(nrow, ncol, rate = 1)
@@ -78,7 +78,7 @@ Rfrechet.mat(nrow, ncol, lambda = 1, mu = 0, sigma = 1)
 Rlaplace.mat(nrow, ncol, mu = 0, sigma = 1)
 Rgumble.mat(nrow, ncol, mu = 0, sigma = 1)
 Rarcsine.mat(nrow, ncol, min = 0, max = 1)
-Rnorm.mat(nrow, ncol)
+Rnorm.mat(nrow, ncol, mean = 0, sd = 1)
 colRunif(nrow, ncol, min = rep_len(0, ncol), max = rep_len(1, ncol))
 colRbeta(nrow, ncol, alpha, beta)
 colRexp(nrow, ncol, rate = rep_len(1, ncol))
@@ -93,8 +93,8 @@ mu = rep_len(0, ncol), sigma = rep_len(1, ncol))
 colRlaplace(nrow, ncol, mu = rep_len(0, ncol), sigma = rep_len(1, ncol))
 colRgumble(nrow, ncol, mu = rep_len(0, ncol), sigma = rep_len(1, ncol))
 colRarcsine(nrow, ncol, min = rep_len(0, ncol), max = rep_len(1, ncol))
-colRnorm(nrow, ncol)
-set_seed(seed = nanoTime())
+colRnorm(nrow, ncol, mean = rep_len(0, ncol), sd = rep_len(1, ncol))
+setSeed(seed = nanoTime())
 }
 
 \arguments{
@@ -143,6 +143,12 @@ The probability of success on each trial.
 \item{seed}{
 A single value, interpreted as an integer.
 }
+\item{mean}{
+Vector of means.
+}
+\item{sd}{
+Vector of standard deviations.
+}
 }
 
 \details{
@@ -173,7 +179,7 @@ A single value, interpreted as an integer.
 
 \item \code{Rarcsine, Rarcsine.mat, colRarcsine}: generates random values from the arcsine distribution over the interval \code{[min, max]}. The type used is \eqn{\text{min} + (\text{max} - \text{min}) \cdot \sin^2(\pi U / 2)}, where \code{U} is a uniform random variable in (0, 1).
 
-\item \code{set_seed}: Set the seed for the Rngs. Not working with parallel version of column - row sample.
+\item \code{setSeed}: Set the seed for the Rngs. Not working with parallel version of column - row sample.
 }
 }
 
