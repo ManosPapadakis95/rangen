@@ -7,6 +7,13 @@ Rcpp::NumericVector runif(size_t n, double min = 0.0, double max = 1.0)
     return rangen::runif<Rcpp::NumericVector>(n, min, max);
 }
 
+
+// //[[Rcpp::export(name = "Runif2", signature = {n, min = 0, max = 1})]]
+// Rcpp::NumericVector runif2(size_t n, double min = 0.0, double max = 1.0)
+// {
+//     return rangen::runif2<Rcpp::NumericVector>(n, min, max);
+// }
+
 //[[Rcpp::export(name = "Rbeta", signature = {n, alpha, beta})]]
 Rcpp::NumericVector rbeta(size_t n, double alpha, double beta)
 {
@@ -79,10 +86,10 @@ Rcpp::NumericVector rarcsine(size_t n, double min = 0.0, double max = 1.0)
     return rangen::rarcsine<Rcpp::NumericVector>(n, min, max);
 }
 
-//[[Rcpp::export(name = "Rnorm")]]
-Rcpp::NumericVector rnorm(size_t n)
+//[[Rcpp::export(name = "Rnorm", signature = {n, mean = 0, sd = 1}))]]
+Rcpp::NumericVector rnorm(size_t n, double mean = 0.0, double sd = 1.0)
 {
-    return rangen::rnorm<Rcpp::NumericVector>(n);
+    return rangen::rnorm<Rcpp::NumericVector>(n, mean, sd);
 }
 
 //[[Rcpp::export(signature = {nrow, ncol, min = rep_len(0, ncol), max = rep_len(1, ncol)})]]
@@ -90,6 +97,13 @@ Rcpp::NumericVector colRunif(size_t nrow, size_t ncol, Rcpp::NumericVector min, 
 {
     return rangen::colRng(nrow, ncol, rangen::runif<arma::colvec>, min, max);
 }
+
+
+// //[[Rcpp::export(signature = {nrow, ncol, min = rep_len(0, ncol), max = rep_len(1, ncol), parallel = FALSE})]]
+// Rcpp::NumericVector colRunif2(size_t nrow, size_t ncol, Rcpp::NumericVector min, Rcpp::NumericVector max, const bool parallel = false)
+// {
+//     return rangen::colRng2(nrow, ncol, parallel, rangen::runif2<arma::colvec>, min, max);
+// }
 
 //[[Rcpp::export(signature = {nrow, ncol, alpha, beta})]]
 Rcpp::NumericVector colRbeta(size_t nrow, size_t ncol, Rcpp::NumericVector alpha, Rcpp::NumericVector beta)
@@ -163,10 +177,10 @@ Rcpp::NumericVector colRarcsine(size_t nrow, size_t ncol, Rcpp::NumericVector mi
     return rangen::colRng(nrow, ncol, rangen::rarcsine<arma::colvec>, min, max);
 }
 
-//[[Rcpp::export]]
-Rcpp::NumericVector colRnorm(size_t nrow, size_t ncol)
+//[[Rcpp::export(signature = {nrow, ncol, mean = rep_len(0, ncol), sd = rep_len(1, ncol)})]]
+Rcpp::NumericVector colRnorm(size_t nrow, size_t ncol, Rcpp::NumericVector mean, Rcpp::NumericVector sd)
 {
-    return rangen::colRng(nrow, ncol, rangen::rnorm<arma::colvec>);
+    return rangen::colRng(nrow, ncol, rangen::rnorm<arma::colvec>, mean, sd);
 }
 
 //[[Rcpp::export(name = "Runif.mat", signature = {nrow, ncol, min = 0, max = 1})]]
@@ -235,9 +249,9 @@ Rcpp::NumericMatrix rarcsine_mat(size_t nrow, size_t ncol, double min = 0.0, dou
     return rangen::rarcsine_mat<Rcpp::NumericMatrix>(nrow, ncol, min, max);
 }
 
-//[[Rcpp::export(name = "Rnorm.mat")]]
-Rcpp::NumericMatrix rnorm_mat(size_t nrow, size_t ncol) {
-    return rangen::rnorm_mat<Rcpp::NumericMatrix>(nrow, ncol);
+//[[Rcpp::export(name = "Rnorm.mat", signature = {nrow, ncol, mean = 0, sd = 1}))]]
+Rcpp::NumericMatrix rnorm_mat(size_t nrow, size_t ncol, double mean = 0.0, double sd = 1.0) {
+    return rangen::rnorm_mat<Rcpp::NumericMatrix>(nrow, ncol, mean, sd);
 }
 
 //[[Rcpp::export(name = "Sample.int", signature = {n, size = n, replace = FALSE})]]
@@ -271,7 +285,7 @@ double nanoTime()
 }
 
 //[[Rcpp::export(signature = {seed = nanoTime()})]]
-void set_seed(double seed)
+void setSeed(double seed)
 {
     return rangen::setSeed(static_cast<size_t>(seed));
 }
