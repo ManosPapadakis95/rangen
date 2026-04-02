@@ -10,7 +10,7 @@
 \alias{Rpareto}
 \alias{Rfrechet}
 \alias{Rlaplace}
-\alias{Rgumble}
+\alias{Rgumbel}
 \alias{Rarcsine}
 \alias{Rnorm}
 \alias{Runif.mat}
@@ -24,7 +24,7 @@
 \alias{Rpareto.mat}
 \alias{Rfrechet.mat}
 \alias{Rlaplace.mat}
-\alias{Rgumble.mat}
+\alias{Rgumbel.mat}
 \alias{Rarcsine.mat}
 \alias{Rnorm.mat}
 \alias{colRunif}
@@ -38,7 +38,7 @@
 \alias{colRpareto}
 \alias{colRfrechet}
 \alias{colRlaplace}
-\alias{colRgumble}
+\alias{colRgumbel}
 \alias{colRarcsine}
 \alias{colRnorm}
 \alias{setSeed}
@@ -62,7 +62,7 @@ Rgeom(n, prob)
 Rpareto(n, shape = 1, scale = 1)
 Rfrechet(n, lambda = 1, mu = 0, sigma = 1)
 Rlaplace(n, mu = 0, sigma = 1)
-Rgumble(n, mu = 0, sigma = 1)
+Rgumbel(n, mu = 0, sigma = 1)
 Rarcsine(n, min = 0, max = 1)
 Rnorm(n, mean = 0, sd = 1)
 Runif.mat(nrow, ncol, min = 0, max = 1) 
@@ -76,7 +76,7 @@ Rgeom.mat(nrow, ncol, prob)
 Rpareto.mat(nrow, ncol, shape = 1, scale = 1)
 Rfrechet.mat(nrow, ncol, lambda = 1, mu = 0, sigma = 1)
 Rlaplace.mat(nrow, ncol, mu = 0, sigma = 1)
-Rgumble.mat(nrow, ncol, mu = 0, sigma = 1)
+Rgumbel.mat(nrow, ncol, mu = 0, sigma = 1)
 Rarcsine.mat(nrow, ncol, min = 0, max = 1)
 Rnorm.mat(nrow, ncol, mean = 0, sd = 1)
 colRunif(nrow, ncol, min = rep_len(0, ncol), max = rep_len(1, ncol))
@@ -91,7 +91,7 @@ colRpareto(nrow, ncol, shape = rep_len(1, ncol), scale = rep_len(1, ncol))
 colRfrechet(nrow, ncol, lambda = rep_len(1, ncol), 
 mu = rep_len(0, ncol), sigma = rep_len(1, ncol))
 colRlaplace(nrow, ncol, mu = rep_len(0, ncol), sigma = rep_len(1, ncol))
-colRgumble(nrow, ncol, mu = rep_len(0, ncol), sigma = rep_len(1, ncol))
+colRgumbel(nrow, ncol, mu = rep_len(0, ncol), sigma = rep_len(1, ncol))
 colRarcsine(nrow, ncol, min = rep_len(0, ncol), max = rep_len(1, ncol))
 colRnorm(nrow, ncol, mean = rep_len(0, ncol), sd = rep_len(1, ncol))
 setSeed(seed = nanoTime())
@@ -175,7 +175,7 @@ Vector of standard deviations.
 
 \item \code{Rlaplace, Rlaplace.mat, colRlaplace}: generates random values from the Laplace distribution with location parameter \code{mu} and scale parameter \code{sigma}. The type used is \eqn{\mu - \sigma \cdot \text{sign}(U) \cdot \log(1 - 2 \cdot |U|)}, where \code{U} is a uniform random variable in (0, 1).
 
-\item \code{Rgumble, Rgumble.mat, colRgumble}: generates random values from the Gumbel (type I extreme value) distribution with parameters \code{mu} and \code{sigma}. The type used is \eqn{\mu - \sigma \cdot \log(-\log U)}, where \code{U} is a uniform random variable in (0, 1).
+\item \code{Rgumbel, Rgumbel.mat, colRgumbel}: generates random values from the Gumbel (type I extreme value) distribution with parameters \code{mu} and \code{sigma}. The type used is \eqn{\mu - \sigma \cdot \log(-\log U)}, where \code{U} is a uniform random variable in (0, 1).
 
 \item \code{Rarcsine, Rarcsine.mat, colRarcsine}: generates random values from the arcsine distribution over the interval \code{[min, max]}. The type used is \eqn{\text{min} + (\text{max} - \text{min}) \cdot \sin^2(\pi U / 2)}, where \code{U} is a uniform random variable in (0, 1).
 
@@ -211,7 +211,7 @@ x_geom     <- Rgeom(5, 0.5)
 x_pareto   <- Rpareto(5, shape = 2, scale = 1)
 x_frechet  <- Rfrechet(5, lambda = 1, mu = 0, sigma = 1)
 x_laplace  <- Rlaplace(5, mu = 0, sigma = 1)
-x_gumblet  <- Rgumble(5, mu = 0, sigma = 1)
+x_gumbelt  <- Rgumbel(5, mu = 0, sigma = 1)
 x_arcsine  <- Rarcsine(5, min = 0, max = 1)
 x_norm     <- Rnorm(5)
 
@@ -227,7 +227,7 @@ x_geom     <- Rgeom.mat(5,2, 0.5)
 x_pareto   <- Rpareto.mat(5,2, shape = 2, scale = 1)
 x_frechet  <- Rfrechet.mat(5,2, lambda = 1, mu = 0, sigma = 1)
 x_laplace  <- Rlaplace.mat(5,2, mu = 0, sigma = 1)
-x_gumblet  <- Rgumble.mat(5,2, mu = 0, sigma = 1)
+x_gumbelt  <- Rgumbel.mat(5,2, mu = 0, sigma = 1)
 x_arcsine  <- Rarcsine.mat(5,2, min = 0, max = 1)
 x_norm     <- Rnorm.mat(5,2)
 
@@ -243,7 +243,7 @@ x_col_geom    <- colRgeom(5, 2, prob = c(0.5, 0.3))
 x_col_pareto  <- colRpareto(5, 2, shape = c(2, 3), scale = c(1, 1))
 x_col_frechet <- colRfrechet(5, 2, lambda = c(1, 2), mu = c(0, 0), sigma = c(1, 1))
 x_col_laplace <- colRlaplace(5, 2, mu = c(0, 1), sigma = c(1, 2))
-x_col_gumble  <- colRgumble(5, 2, mu = c(0, 1), sigma = c(1, 2))
+x_col_gumbel  <- colRgumbel(5, 2, mu = c(0, 1), sigma = c(1, 2))
 x_col_arcsine <- colRarcsine(5, 2, min = c(0, 0.5), max = c(1, 1.5))
 x_col_norm    <- colRnorm(5, 2)
 

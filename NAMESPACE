@@ -1,3 +1,7 @@
 useDynLib(rangen, .registration=TRUE)
 importFrom(Rcpp, evalCpp)
 exportPattern("^[[:alpha:]]+")
+
+S3method("$", seed)
+S3method("$<-", seed)
+S3method(print, seed)

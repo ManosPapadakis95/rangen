@@ -21,13 +21,28 @@ namespace rangen
 	using std::iota;
 	using std::vector;
 
+	inline uint64_t get_cur_nano()
+	{
+		return std::chrono::duration_cast<std::chrono::nanoseconds>(std::chrono::system_clock::now().time_since_epoch()).count();
+	}
+
+	// *Really* minimal PCG32 code / (c) 2014 M.E. O'Neill / pcg-random.org
+	// Licensed under Apache License 2.0 (NO WARRANTY, etc. see website)
+	struct pcg32_random_t
+	{
+		using type = uint64_t;
+		type initialState;
+		type state;
+		pcg32_random_t(type initialState, type state) : initialState(initialState), state(state) {}
+		pcg32_random_t(type initialState = get_cur_nano()) : initialState(initialState), state(initialState) {}
+	};
+
+	using Seed = pcg32_random_t;
+
+
 	namespace internal
 	{
 
-		inline long long int get_cur_nano()
-		{
-			return std::chrono::duration_cast<std::chrono::nanoseconds>(std::chrono::system_clock::now().time_since_epoch()).count();
-		}
 
 		class Integer_Core
 		{
@@ -37,36 +52,38 @@ namespace rangen
 			static constexpr result_type min() { return std::numeric_limits<result_type>::min(); }
 			static constexpr result_type max() { return std::numeric_limits<result_type>::max(); }
 
-			using type = uint64_t;
-
-			inline void setSeed(type state){
-				rng.state = state;
+			inline void setSeed(Seed *rng, bool owns_rng = false) const {
+				this->rng = rng;
+				this->owns_rng = owns_rng;
 			}
 
 			Integer_Core(const Integer_Core&) = delete;
 			Integer_Core& operator=(const Integer_Core&) = delete;
-
+			
 		protected:
-			struct pcg32_random_t
+		
+			mutable Seed *rng;
+			mutable bool owns_rng = false;
+		
+			Integer_Core(){};
+			~Integer_Core() {
+				if(owns_rng && rng) {
+					delete rng;
+				}
+			}
+
+			result_type pcg32_random_r() const
 			{
-				type state;
-				type inc;
-				pcg32_random_t(type init = get_cur_nano()) : state(init), inc(init) {}
-			};
-
-			pcg32_random_t rng;
-
-			Integer_Core(type init = get_cur_nano()) : rng(pcg32_random_t(init)) {}
-
-			result_type pcg32_random_r()
-			{
-				type oldstate = rng.state;
-				// Advance internal state
-				rng.state = oldstate * 6364136223846793005ULL + (rng.inc | 1);
-				// Calculate output function (XSH RR), uses old state for max ILP
-				result_type xorshifted = ((oldstate >> 18u) ^ oldstate) >> 27u;
-				result_type rot = oldstate >> 59u;
-				return (xorshifted >> rot) | (xorshifted << ((-rot) & 31));
+				if(rng){
+					Seed::type oldstate = rng->state;
+					// Advance internal state
+					rng->state = oldstate * 6364136223846793005ULL + (rng->initialState | 1);
+					// Calculate output function (XSH RR), uses old state for max ILP
+					result_type xorshifted = ((oldstate >> 18u) ^ oldstate) >> 27u;
+					result_type rot = oldstate >> 59u;
+					return (xorshifted >> rot) | (xorshifted << ((-rot) & 31));
+				}
+				return std::numeric_limits<result_type>::quiet_NaN(); // Should never happen, but avoids undefined behavior if someone forgets to set the seed
 			}
 		};
 	}
@@ -86,6 +103,10 @@ namespace rangen
 		inline double operator()(){
 			return mean + sd * zigg::Ziggurat::rnorm();
 		}
+		
+		inline void setSeed(Seed *s, bool owns_rng = false){
+			zigg::Ziggurat::setSeed(static_cast<uint32_t>(s->initialState));
+		}
 	};
 	
 	inline Norm norm;
@@ -94,9 +115,9 @@ namespace rangen
 	class uniform : public internal::Integer_Core
 	{
 
-		vector<size_t> indices;
+		mutable vector<size_t> indices;
 
-		void remove_index(result_type i)
+		void remove_index(result_type i) const
 		{
 			this->indices[(size_t)i] = this->indices.back();
 			this->indices.pop_back();
@@ -116,7 +137,7 @@ namespace rangen
 			iota(this->indices.begin(), this->indices.end(), min_bound);
 		}
 
-		result_type operator()()
+		result_type operator()() const
 		{
 			auto index = (size_t)this->pcg32_random_r() % this->indices.size();
 			auto res = this->indices[index];
@@ -128,20 +149,19 @@ namespace rangen
 	template <typename T>
 	class uniform<T, true> : public internal::Integer_Core
 	{
-		// *Really* minimal PCG32 code / (c) 2014 M.E. O'Neill / pcg-random.org
-		// Licensed under Apache License 2.0 (NO WARRANTY, etc. see website)
 
 		int32_t min_bound, max_bound;
 
 	public:
-		uniform(int32_t min_bound = 0, int32_t max_bound = 0) : min_bound(min_bound), max_bound(max_bound) {}
+		uniform(int32_t min_bound = 0, int32_t max_bound = 0) : min_bound(min_bound), max_bound(max_bound) {
+		}
 
 		void set_bounds(int32_t min_bound, int32_t max_bound){
 			this->min_bound = min_bound; 
 			this->max_bound = max_bound;
 		}
 
-		int32_t operator()()
+		int32_t operator()() const
 		{
 			return this->pcg32_random_r() % this->max_bound + this->min_bound;
 		}
@@ -154,23 +174,27 @@ namespace rangen
 		double min, max;
 
 	public:
-		uniform(double min = 0.0, double max = 1.0) : min(min), max(max) {}
+		uniform(double min = 0.0, double max = 1.0) : min(min), max(max) {
+		}
 
 		void set_bounds(double min, double max){
 			this->min = min; 
 			this->max = max;
 		}
 
-		inline double operator()()
+		inline double operator()() const
 		{
 			return min + (this->pcg32_random_r() * (max - min) / internal::Integer_Core::max());
 		}
 	};
 
-	inline uniform<integer> irng;
+	using rUniform = uniform<real>;
+	using iUniform = uniform<integer>;
+
+	inline iUniform irng;
 	inline uniform<integer, true> irng_rep;
-	inline uniform<real> rng(0, 1);
-	inline uniform<real> rng2;
+	inline const rUniform sunif(0, 1);
+	inline rUniform unif;
 
 	class Gamma
 	{
@@ -194,8 +218,13 @@ namespace rangen
 			d = boosted_shape - 1.0 / 3.0;
 			c = 1.0 / std::sqrt(9.0 * d);
 		}
+		
+		inline void setSeed(Seed *s, bool owns_rng = false) const {
+			norm.setSeed(s, owns_rng);
+			sunif.setSeed(s, owns_rng);
+		}
 
-		double operator()()
+		inline double operator()() const
 		{
 			while (true)
 			{
@@ -204,7 +233,65 @@ namespace rangen
 				v = v * v * v;
 				if (v > 0)
 				{
-					double u = rng();
+					double u = sunif();
+					double x2 = x * x;
+					if (u < 1.0 - 0.0331 * x2 * x2 || std::log(u) < 0.5 * x2 + d * (1.0 - v + std::log(v)))
+					{
+						double res = d * v * rate;
+						if (boosted)
+						{
+							return res * std::exp(std::log(u) * inv_init_shape); // Faster than pow()
+						}
+						else
+						{
+							return res;
+						}
+					}
+				}
+			}
+		}
+	};
+
+	class Gamma_parallel
+	{
+		double init_shape, shape, rate, d, c, boosted_shape, inv_init_shape;
+		bool boosted;
+		mutable rUniform sunif{0, 1};
+		mutable Norm norm;
+
+	public:
+		Gamma_parallel(double shape, double rate) : shape(shape), rate(1.0 / rate)
+		{
+			if (shape < 1.0)
+			{
+				boosted_shape = shape + 1.0;
+				boosted = true;
+				inv_init_shape = 1.0 / shape; // Precompute to avoid division
+			}
+			else
+			{
+				boosted_shape = shape;
+				boosted = false;
+			}
+			d = boosted_shape - 1.0 / 3.0;
+			c = 1.0 / std::sqrt(9.0 * d);
+		}
+		
+		inline void setSeed(Seed *s, bool owns_rng = false) const {
+			norm.setSeed(s, owns_rng);
+			sunif.setSeed(s, owns_rng);
+		}
+
+		inline double operator()() const
+		{
+			while (true)
+			{
+				double x = norm();
+				double v = 1.0 + c * x;
+				v = v * v * v;
+				if (v > 0)
+				{
+					double u = sunif();
 					double x2 = x * x;
 					if (u < 1.0 - 0.0331 * x2 * x2 || std::log(u) < 0.5 * x2 + d * (1.0 - v + std::log(v)))
 					{
@@ -229,7 +316,7 @@ namespace rangen
 	public:
 		BetaOne(double alpha) : Gamma(alpha, 1.0) {}
 
-		inline double operator()()
+		inline double operator()() const
 		{
 			double x = Gamma::operator()();
 			return x / (x + Gamma::operator()());
@@ -244,7 +331,12 @@ namespace rangen
 	public:
 		Beta(double alpha, double beta) : BetaOne(alpha), beta(beta), beta_d(Gamma(beta, 1.0)) {}
 
-		inline double operator()()
+		inline void setSeed(Seed *s, bool owns_rng = false) const {
+			BetaOne::setSeed(s, owns_rng);
+			beta_d.setSeed(s, owns_rng);
+		}
+
+		inline double operator()() const
 		{
 			double x = Gamma::operator()();
 			return x / (x + beta_d());
@@ -271,9 +363,13 @@ namespace rangen
 	public:
 		Geom(double prob) : lambda(std::log(1 - prob)) {}
 
-		inline double operator()()
+		inline void setSeed(Seed *s, bool owns_rng = false) const {
+			sunif.setSeed(s, owns_rng);
+		}
+
+		inline double operator()() const
 		{
-			return std::floor(std::log(rng()) / lambda);
+			return std::floor(std::log(sunif()) / lambda);
 		}
 	};
 
@@ -284,7 +380,11 @@ namespace rangen
 	public:
 		Cauchy(double location = 0.0, double scale = 1.0) : location(location), scale(scale) {}
 
-		double operator()()
+		inline void setSeed(Seed *s, bool owns_rng = false) const {
+			norm.setSeed(s, owns_rng);
+		}
+
+		inline double operator()() const
 		{
 			return location + scale * std::tan(M_PI * norm());
 		}
@@ -297,7 +397,12 @@ namespace rangen
 	public:
 		StudentT(double df, double ncp) : Chisq(df), sqrt_df(std::sqrt(df)), ncp_sqrt_df(ncp * sqrt_df) {}
 
-		double operator()()
+		inline void setSeed(Seed *s, bool owns_rng = false) const {
+			Chisq::setSeed(s, owns_rng);
+			norm.setSeed(s, owns_rng);
+		}
+
+		inline double operator()() const
 		{
 			// return (norm() + ncp) / std::sqrt(Chisq::operator()() / df);
 			return (norm() * sqrt_df + ncp_sqrt_df) / std::sqrt(Chisq::operator()());
@@ -311,9 +416,13 @@ namespace rangen
 	public:
 		Pareto(double shape = 1.0, double scale = 1.0) : shape(shape), scale(scale) {}
 
-		double operator()()
+		inline void setSeed(Seed *s, bool owns_rng = false) const {
+			sunif.setSeed(s, owns_rng);
+		}
+
+		inline double operator()() const
 		{
-			return scale*std::pow(1-rng(), -1/shape);
+			return scale*std::pow(1-sunif(), -1/shape);
 		}
 	};
 
@@ -322,9 +431,13 @@ namespace rangen
 	
 	public:
 		Frechet(double shape = 1.0, double mean = 0.0, double scale = 1.0) : shape(shape), mean(mean), scale(scale) {}
+
+		inline void setSeed(Seed *s, bool owns_rng = false) const {
+			sunif.setSeed(s, owns_rng);
+		}
 	
-		double operator()() {
-			return mean + scale * std::pow(-std::log(rng()), -1.0 / shape);
+		inline double operator()() const {
+			return mean + scale * std::pow(-std::log(sunif()), 1.0 / shape);
 		}
 	};
 	
@@ -333,9 +446,13 @@ namespace rangen
 	
 	public:
 		Laplace(double mean = 0.0, double sigma = 1.0) : mean(mean), sigma(sigma) {}
+
+		inline void setSeed(Seed *s, bool owns_rng = false) const {
+			sunif.setSeed(s, owns_rng);
+		}
 	
-		double operator()() {
-			double u = rng() - 0.5;
+		inline double operator()() const {
+			double u = sunif() - 0.5;
 			return mean - sigma * ((u > 0) - (u < 0)) * std::log(1 - 2 * std::abs(u));
 		}
 	};
@@ -345,9 +462,13 @@ namespace rangen
 	
 	public:
 		Gumbel(double mean = 0.0, double sigma =  1.0) : mean(mean), sigma(sigma) {}
+
+		inline void setSeed(Seed *s, bool owns_rng = false) const {
+			sunif.setSeed(s, owns_rng);
+		}
 	
-		double operator()() {
-			return mean - sigma * std::log(-std::log(rng()));
+		inline double operator()() const {
+			return mean - sigma * std::log(-std::log(sunif()));
 		}
 	};
 	
@@ -356,22 +477,18 @@ namespace rangen
 	
 	public:
 		Arcsine(double min = 0.0, double max = 1.0) : min(min), max(max) {}
+
+		inline void setSeed(Seed *s, bool owns_rng = false) const {
+			sunif.setSeed(s, owns_rng);
+		}
 	
-		double operator()() {
+		inline double operator()() const {
 			constexpr double P = M_PI / 2.0;
-			double k = std::sin(rng() * P);
+			double k = std::sin(sunif() * P);
 			return min + (max - min) * k * k;
 		}
 	};
 
-	inline void setSeed(const size_t s){
-		norm.setSeed(static_cast<uint32_t>(s));
-		rng.setSeed(static_cast<uint64_t>(s));
-		rng2.setSeed(static_cast<uint64_t>(s));
-		irng.setSeed(static_cast<uint64_t>(s));
-		irng_rep.setSeed(static_cast<uint64_t>(s));
-	}
-	
 }
 
 #endif

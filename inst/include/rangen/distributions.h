@@ -2,6 +2,7 @@
 
 #include "Random.h"
 #include "assertions.hpp"
+#include "distributions_extensions.h"
 
 #ifdef _OPENMP
 #include <omp.h>
@@ -10,7 +11,7 @@
 namespace rangen
 {
 
-	namespace rangen_internal
+	namespace internal
 	{
 
 		template <typename T>
@@ -51,12 +52,29 @@ namespace rangen
 			;
 
 		template <typename T>
+		inline constexpr bool is_rcpp_proxy =
+#ifdef ARMA_VERSION_MAJOR
+			std::is_same<Rcpp::MatrixColumn<REALSXP>, T>::value ||
+			std::is_same<Rcpp::MatrixColumn<INTSXP>, T>::value ||
+			std::is_same<Rcpp::MatrixColumn<STRSXP>, T>::value ||
+			std::is_same<Rcpp::MatrixColumn<STRSXP>, T>::value ||
+			std::is_same<Rcpp::MatrixRow<REALSXP>, T>::value ||
+			std::is_same<Rcpp::MatrixRow<INTSXP>, T>::value ||
+			std::is_same<Rcpp::MatrixRow<STRSXP>, T>::value ||
+			std::is_same<Rcpp::MatrixRow<STRSXP>, T>::value
+#else
+			false
+#endif
+			;
+
+		template <typename T>
 		inline constexpr bool is_rcpp_vec =
 #ifdef ARMA_VERSION_MAJOR
 			std::is_same<Rcpp::NumericVector, T>::value ||
 			std::is_same<Rcpp::IntegerVector, T>::value ||
 			std::is_same<Rcpp::CharacterVector, T>::value ||
-			std::is_same<Rcpp::StringVector, T>::value
+			std::is_same<Rcpp::StringVector, T>::value ||
+			is_rcpp_proxy<T>
 #else
 			false
 #endif
@@ -64,6 +82,27 @@ namespace rangen
 
 		template <typename T>
 		inline constexpr bool is_rcpp = is_rcpp_mat<T> || is_rcpp_vec<T>;
+
+		template <typename T, typename = void>
+		struct col
+		{
+			using type = typename T::col_type; // fallback
+		};
+
+		template <typename T>
+		struct col<T, std::enable_if_t<is_arma_mat<T>>>
+		{
+			using type = arma::Col<typename T::elem_type>;
+		};
+
+		#ifdef ARMA_VERSION_MAJOR
+		template <int RTYPE>
+		struct col<Rcpp::Matrix<RTYPE>, void>
+		{
+			using type = Rcpp::Vector<RTYPE>;
+		};
+		#endif
+
 
 		template <class T>
 		size_t nrow(T x)
@@ -174,9 +213,9 @@ namespace rangen
 		}
 
 		template <class T, class Generator>
-		T generic(size_t size, Generator &rng)
+		T generate(size_t size, Generator &rng)
 		{
-			T res = rangen_internal::getVector<T>(size);
+			T res = internal::getVector<T>(size);
 
 			for (size_t i = 0; i < size; ++i)
 			{
@@ -186,10 +225,19 @@ namespace rangen
 		}
 
 		template <class T, class Generator>
-		T generic(size_t nrow, size_t ncol, Generator &rng)
+		void generate(T &x, Generator &rng)
+		{
+			for (auto &elem : x)
+			{
+				elem = rng();
+			}
+		}
+
+		template <class T, class Generator>
+		T generate(size_t nrow, size_t ncol, Generator &rng)
 		{
 			const size_t size = nrow * ncol;
-			T res = rangen_internal::getMatrix<T>(nrow, ncol);
+			T res = internal::getMatrix<T>(nrow, ncol);
 
 			for (size_t i = 0; i < size; ++i)
 			{
@@ -198,19 +246,62 @@ namespace rangen
 			return res;
 		}
 
-		template <class T, class Generator, class... Args>
-		T generic(size_t size, Args... args)
+		template <class Generator>
+		void set_seed(Seed *s, Generator &rng)
 		{
-			Generator rng(args...);
-			return generic<T>(size, rng);
+			if (s) {
+				rng.setSeed(s);
+			}else{
+				rng.setSeed(new Seed, true);
+			}
+			return;
 		}
 
 		template <class T, class Generator, class... Args>
-		T generic(size_t nrow, size_t ncol, Args... args)
+		T generate(size_t size, Seed *seed, Args... args)
 		{
-			Generator rng(args...);
-			return generic<T>(nrow, ncol, rng);
+			Generator rng(std::forward<Args>(args)...);
+			internal::set_seed(seed, rng);
+			return generate<T>(size, rng);
 		}
+		
+		template <class T, class Generator, class... Args>
+		T generate(size_t nrow, size_t ncol, Seed *seed, Args... args)
+		{
+			Generator rng(std::forward<Args>(args)...);
+			internal::set_seed(seed, rng);
+			return generate<T>(nrow, ncol, rng);
+		}
+		
+		template <class T, class Generator, class... Args>
+		void generate(T &x, Seed *seed, Args... args)
+		{
+			Generator rng(std::forward<Args>(args)...);
+			internal::set_seed(seed, rng);
+			generate<T>(x, rng);
+		}
+
+		template<class Ret, class RngFunction, class... Args>
+		Ret colRng_helper(size_t nrow, RngFunction rngF, Seed *seed, Args &&...args){
+			if constexpr (sizeof...(Args) == 0)
+			{
+				return rngF(nrow, seed);
+			}
+			else
+			{
+				return rngF(nrow, args..., seed);
+			}
+		}
+
+		template <typename T>
+		decltype(auto) getArg(T &&arg, size_t i)
+		{
+			if constexpr (std::is_scalar_v<std::decay_t<T>>)
+				return std::forward<T>(arg); // scalar: return as-is
+			else
+				return arg[i]; // vector: index into it
+		}
+
 	}
 
 	inline unsigned int max_threads()
@@ -223,16 +314,17 @@ namespace rangen
 	}
 
 	template <class Ret, class T = Ret>
-	Ret sample(T x, size_t size, const bool replace = false, const bool thread_safe = false)
+	Ret sample(T x, size_t size, const bool replace = false, const bool thread_safe = false, Seed *seed = nullptr)
 	{
-		Ret res = rangen_internal::getVector<Ret>(size);
-		size_t n = rangen_internal::size(x);
+		Ret res = internal::getVector<Ret>(size);
+		size_t n = internal::size(x);
 
 		if (replace)
 		{
 			if (thread_safe)
 			{
 				uniform<integer, true> rng(0, n - 1);
+				internal::set_seed(seed, rng);
 				for (size_t i = 0; i < size; ++i)
 				{
 					res[i] = x[rng()];
@@ -241,6 +333,7 @@ namespace rangen
 			else
 			{
 				irng_rep.set_bounds(0, n - 1);
+				internal::set_seed(seed, irng_rep);
 				for (size_t i = 0; i < size; ++i)
 				{
 					res[i] = x[irng_rep()];
@@ -251,7 +344,8 @@ namespace rangen
 		{
 			if (thread_safe)
 			{
-				uniform<integer> rng(0, n - 1);
+				iUniform rng(0, n - 1);
+				internal::set_seed(seed, rng);
 				for (size_t i = 0; i < size; ++i)
 				{
 					res[i] = x[rng()];
@@ -260,6 +354,7 @@ namespace rangen
 			else
 			{
 				irng.set_bounds(0, n - 1);
+				internal::set_seed(seed, irng);
 				for (size_t i = 0; i < size; ++i)
 				{
 					res[i] = x[irng()];
@@ -270,27 +365,114 @@ namespace rangen
 	}
 
 	template <class Ret>
-	Ret sample(size_t x, size_t size, const bool replace = false, const bool thread_safe = false)
+	Ret sample(size_t start, size_t end, size_t size, const bool replace = false, const bool thread_safe = false, Seed *seed = nullptr)
 	{
-		Ret res = rangen_internal::getVector<Ret>(size);
-		for (size_t i = 0; i < x; ++i)
+		Ret res = internal::getVector<Ret>(size);
+		
+		if (replace)
 		{
-			res[i] = i + 1;
+			if (thread_safe)
+			{
+				uniform<integer, true> rng(start, end);
+				internal::set_seed(seed, rng);
+				for (size_t i = 0; i < size; ++i)
+				{
+					res[i] = rng();
+				}
+			}
+			else
+			{
+				irng_rep.set_bounds(start, end);
+				internal::set_seed(seed, irng_rep);
+				for (size_t i = 0; i < size; ++i)
+				{
+					res[i] = irng_rep();
+				}
+			}
 		}
-		return sample<Ret>(res, size, replace, thread_safe);
+		else if(end - start +1U >= size)
+		{
+			if (thread_safe)
+			{
+				iUniform rng(start, end);
+				internal::set_seed(seed, rng);
+				for (size_t i = 0; i < size; ++i)
+				{
+					res[i] = rng();
+				}
+			}
+			else
+			{
+				irng.set_bounds(start, end);
+				internal::set_seed(seed, irng);
+				for (size_t i = 0; i < size; ++i)
+				{
+					res[i] = irng();
+				}
+			}
+		}
+		return res;
 	}
 
+    template <typename Ret, class RngFunction, class... Args>
+    Ret colRng(size_t nrow, size_t ncol, RngFunction rngF, const bool parallel, const size_t cores, Seed *seed, Args &&...args)
+    {
+        Ret res = internal::getMatrix<Ret>(nrow, ncol);
+
+		if(parallel){
+			if constexpr (internal::is_rcpp_mat<Ret>)
+			{
+				Rcpp::stop("Rcpp matrices are not thread safe. Please use `parallel = false`.");
+			}
+
+#ifdef _OPENMP
+#pragma omp parallel for num_threads(cores)
+#endif
+			for (size_t i = 0; i < ncol; ++i)
+			{
+				if constexpr (internal::is_arma_mat<Ret>)
+				{
+					res.col(i) = internal::colRng_helper<arma::Col<typename Ret::value_type>>(nrow, rngF, seed, internal::getArg(args, i)...);
+				}
+				else if constexpr (!internal::is_arma_mat<Ret> && !internal::is_rcpp_mat<Ret>)
+				{
+					res.column(i) = internal::colRng_helper<typename Ret::col_type>(nrow, rngF, seed, internal::getArg(args, i)...);
+				}
+			}
+		}
+		else
+		{
+			for (size_t i = 0; i < ncol; ++i)
+        {
+            if constexpr (internal::is_arma_mat<Ret>)
+            {
+                res.col(i) = internal::colRng_helper<arma::Col<typename Ret::value_type>>(nrow, rngF, seed, internal::getArg(args, i)...);
+            }
+            else if constexpr (internal::is_rcpp_mat<Ret>)
+            {
+                res.column(i) = internal::colRng_helper<typename internal::col<Ret>::type>(nrow, rngF, seed, internal::getArg(args, i)...);
+            }
+			else if constexpr (!internal::is_arma_mat<Ret> && !internal::is_rcpp_mat<Ret>)
+			{
+				res.column(i) = internal::colRng_helper<typename Ret::col_type>(nrow, rngF, seed, internal::getArg(args, i)...);
+			}
+        }
+		}
+
+        return res;
+    }
+
 	template <class Ret, class T, class S, class L>
-	Ret colSample(T x, S size, L replace, const bool parallel = false, const size_t cores = rangen::max_threads())
-	{
-		const size_t n = rangen_internal::ncol(x);
+		Ret colSample(T x, S size, L replace, const bool parallel = false, const size_t cores = rangen::max_threads(), Seed *seed = nullptr)
+		{
+		const size_t n = internal::ncol(x);
 		const size_t m = *std::max_element(size.begin(), size.end());
-		Ret res = rangen_internal::getMatrix<Ret>(m, n);
+		Ret res = internal::getMatrix<Ret>(m, n);
 
 		if (parallel)
 		{
 
-			if constexpr (rangen_internal::is_rcpp_mat<T>)
+			if constexpr (internal::is_rcpp_mat<T>)
 			{
 				Rcpp::stop("Rcpp matrices are not thread safe. Please use `parallel = false`.");
 			}
@@ -300,17 +482,13 @@ namespace rangen
 #endif
 			for (size_t i = 0; i < n; ++i)
 			{
-				if constexpr (rangen_internal::is_arma_mat<T>)
+				if constexpr (internal::is_arma_mat<T>)
 				{
-					res.col(i) = sample<arma::Col<typename T::value_type>>(x.col(i), size[i], replace[i], parallel);
+					res.col(i) = sample<arma::Col<typename T::value_type>>(x.col(i), size[i], replace[i], parallel, seed);
 				}
-				else if constexpr (rangen_internal::is_rcpp_mat<T>)
+				else if constexpr (!internal::is_arma_mat<T> && !internal::is_rcpp_mat<T>)
 				{
-					res.column(i) = sample<decltype(x.column(i))>(x.column(i), size[i], replace[i], parallel);
-				}
-				else if constexpr (!rangen_internal::is_arma_mat<T> && !rangen_internal::is_rcpp_mat<T>)
-				{
-					res.column(i) = sample<typename T::col_type>(x.column(i), size[i], replace[i], parallel);
+					res.column(i) = sample<typename T::col_type>(x.column(i), size[i], replace[i], parallel, seed);
 				}
 			}
 		}
@@ -318,17 +496,17 @@ namespace rangen
 		{
 			for (size_t i = 0; i < n; ++i)
 			{
-				if constexpr (rangen_internal::is_arma_mat<T>)
+				if constexpr (internal::is_arma_mat<T>)
 				{
-					res.col(i) = sample<arma::Col<typename T::value_type>>(x.col(i), size[i], replace[i], parallel);
+					res.col(i) = sample<arma::Col<typename T::value_type>>(x.col(i), size[i], replace[i], parallel, seed);
 				}
-				else if constexpr (rangen_internal::is_rcpp_mat<T>)
+				else if constexpr (internal::is_rcpp_mat<T>)
 				{
-					res.column(i) = sample<decltype(x.column(i))>(x.column(i), size[i], replace[i], parallel);
+					res.column(i) = sample<typename internal::col<Ret>::type>(x.column(i), size[i], replace[i], parallel, seed);
 				}
-				else if constexpr (!rangen_internal::is_arma_mat<T> && !rangen_internal::is_rcpp_mat<T>)
+				else if constexpr (!internal::is_arma_mat<T> && !internal::is_rcpp_mat<T>)
 				{
-					res.column(i) = sample<typename T::col_type>(x.column(i), size[i], replace[i], parallel);
+					res.column(i) = sample<typename T::col_type>(x.column(i), size[i], replace[i], parallel, seed);
 				}
 			}
 		}
@@ -336,16 +514,16 @@ namespace rangen
 	}
 
 	template <class Ret, class T, class S, class L>
-	Ret rowSample(T x, S size, L replace, const bool parallel = false, const size_t cores = rangen::max_threads())
+	Ret rowSample(T x, S size, L replace, const bool parallel = false, const size_t cores = rangen::max_threads(), Seed *seed = nullptr)
 	{
-		const size_t m = rangen_internal::nrow(x);
+		const size_t m = internal::nrow(x);
 		const size_t n = *std::max_element(size.begin(), size.end());
-		Ret res = rangen_internal::getMatrix<Ret>(m, n);
+		Ret res = internal::getMatrix<Ret>(m, n);
 
 		if (parallel)
 		{
 
-			if (rangen_internal::is_rcpp_mat<T>)
+			if (internal::is_rcpp_mat<T>)
 			{
 				Rcpp::stop("Rcpp matrices are not thread safe. Please use `parallel = false`.");
 			}
@@ -355,17 +533,13 @@ namespace rangen
 #endif
 			for (size_t i = 0; i < m; ++i)
 			{
-				if constexpr (rangen_internal::is_arma_mat<T>)
+				if constexpr (internal::is_arma_mat<T>)
 				{
-					res.row(i) = sample<arma::Row<typename T::value_type>>(x.row(i), size[i], replace[i], parallel);
+					res.row(i) = sample<arma::Row<typename T::value_type>>(x.row(i), size[i], replace[i], parallel, seed);
 				}
-				else if constexpr (rangen_internal::is_rcpp_mat<T>)
+				else if constexpr (!internal::is_arma_mat<T> && !internal::is_rcpp_mat<T>)
 				{
-					res.row(i) = sample<decltype(x.row(i))>(x.row(i), size[i], replace[i], parallel);
-				}
-				else if constexpr (!rangen_internal::is_arma_mat<T> && !rangen_internal::is_rcpp_mat<T>)
-				{
-					res.row(i) = sample<typename T::row_type>(x.row(i), size[i], replace[i], parallel);
+					res.row(i) = sample<typename T::row_type>(x.row(i), size[i], replace[i], parallel, seed);
 				}
 			}
 		}
@@ -373,192 +547,359 @@ namespace rangen
 		{
 			for (size_t i = 0; i < m; ++i)
 			{
-				if constexpr (rangen_internal::is_arma_mat<T>)
+				if constexpr (internal::is_arma_mat<T>)
 				{
-					res.row(i) = sample<arma::Row<typename T::value_type>>(x.row(i), size[i], replace[i], parallel);
+					res.row(i) = sample<arma::Row<typename T::value_type>>(x.row(i), size[i], replace[i], parallel, seed);
 				}
-				else if constexpr (rangen_internal::is_rcpp_mat<T>)
+				else if constexpr (internal::is_rcpp_mat<T>)
 				{
-					res.row(i) = sample<decltype(x.row(i))>(x.row(i), size[i], replace[i], parallel);
+					res.row(i) = sample<typename internal::col<Ret>::type>(x.row(i), size[i], replace[i], parallel, seed);
 				}
-				else if constexpr (!rangen_internal::is_arma_mat<T> && !rangen_internal::is_rcpp_mat<T>)
+				else if constexpr (!internal::is_arma_mat<T> && !internal::is_rcpp_mat<T>)
 				{
-					res.row(i) = sample<typename T::row_type>(x.row(i), size[i], replace[i], parallel);
+					res.row(i) = sample<typename T::row_type>(x.row(i), size[i], replace[i], parallel, seed);
 				}
 			}
 		}
 		return res;
 	}
 
-	template <class T>
-	T runif(size_t n, double min = 0.0, double max = 1.0)
-	{
-		rng2.set_bounds(min, max);
-		return rangen_internal::generic<T>(n, rng2);
+	namespace fill {
+		template <class T>
+		void runif(T &x, double min = 0.0, double max = 1.0, Seed *seed = nullptr)
+		{
+			unif.set_bounds(min, max);
+			return internal::generate<T>(x, unif);
+		}
+
+		template <class T>
+		void rbeta(T &x, double alpha, double beta, Seed *seed = nullptr)
+		{
+			return internal::generate<T, Beta>(x, seed, alpha, beta);
+		}
+
+		template <class T>
+		void rexp(T &x, double rate = 1.0, Seed *seed = nullptr)
+		{
+			return internal::generate<T, Exp>(x, seed, rate);
+		}
+
+		template <class T>
+		void rchisq(T &x, double df, Seed *seed = nullptr)
+		{
+			return internal::generate<T, Chisq>(x, seed, df);
+		}
+
+		template <class T>
+		void rgamma(T &x, double shape, double rate = 1.0, Seed *seed = nullptr)
+		{
+			return internal::generate<T, Gamma>(x, seed, shape, rate);
+		}
+
+		template <class T>
+		void rgeom(T &x, double prob, Seed *seed = nullptr)
+		{
+			return internal::generate<T, Geom>(x, seed, prob);
+		}
+
+		template <class T>
+		void rcauchy(T &x, double location = 0.0, double scale = 1.0, Seed *seed = nullptr)
+		{
+			return internal::generate<T, Cauchy>(x, seed, location, scale);
+		}
+
+		template <class T>
+		void rt(T &x, double df, double ncp, Seed *seed = nullptr)
+		{
+			return internal::generate<T, StudentT>(x, seed, df, ncp);
+		}
+
+		template <class T>
+		void rpareto(T &x, double shape = 1.0, double scale = 1.0, Seed *seed = nullptr)
+		{
+			return internal::generate<T, Pareto>(x, seed, shape, scale);
+		}
+
+		template <class T>
+		void rfrechet(T &x, double shape = 1.0, double mean = 0.0, double scale = 1.0, Seed *seed = nullptr)
+		{
+			return internal::generate<T, Frechet>(x, seed, shape, mean, scale);
+		}
+
+		template <class T>
+		void rlaplace(T &x, double mean = 0.0, double sigma = 1.0, Seed *seed = nullptr)
+		{
+			return internal::generate<T, Laplace>(x, seed, mean, sigma);
+		}
+
+		template <class T>
+		void rgumbel(T &x, double mean = 0.0, double sigma = 1.0, Seed *seed = nullptr)
+		{
+			return internal::generate<T, Gumbel>(x, seed, mean, sigma);
+		}
+
+		template <class T>
+		void rarcsine(T &x, double min = 0.0, double max = 1.0, Seed *seed = nullptr)
+		{
+			return internal::generate<T, Arcsine>(x, seed, min, max);
+		}
+
+		template <class T>
+		void rnorm(T &x, double mean = 0.0, double sd = 1.0, Seed *seed = nullptr)
+		{
+			norm.set(mean, sd);
+			if(seed) norm.setSeed(seed);
+			return internal::generate<T>(x, norm);
+		}
 	}
 
 	template <class T>
-	T rbeta(size_t n, double alpha, double beta)
+	T runif(size_t n, double min = 0.0, double max = 1.0, const bool thread_safe = false, Seed *seed = nullptr)
 	{
-		return rangen_internal::generic<T, Beta>(n, alpha, beta);
+		if(thread_safe){
+			return internal::generate<T, rUniform>(n, seed, min, max);
+		}else{
+			unif.set_bounds(min, max);
+			if(seed) unif.setSeed(seed);
+			return internal::generate<T>(n, unif);
+		}
 	}
 
 	template <class T>
-	T rexp(size_t n, double rate = 1.0)
+	T rbeta(size_t n, double alpha, double beta, Seed *seed = nullptr)
 	{
-		return rangen_internal::generic<T, Exp>(n, rate);
+		return internal::generate<T, Beta>(n, seed, alpha, beta);
 	}
 
 	template <class T>
-	T rchisq(size_t n, double df)
+	T rexp(size_t n, double rate = 1.0, Seed *seed = nullptr)
 	{
-		return rangen_internal::generic<T, Chisq>(n, df);
+		return internal::generate<T, Exp>(n, seed, rate);
 	}
 
 	template <class T>
-	T rgamma(size_t n, double shape, double rate = 1.0)
+	T rchisq(size_t n, double df, Seed *seed = nullptr)
 	{
-		return rangen_internal::generic<T, Gamma>(n, shape, rate);
+		return internal::generate<T, Chisq>(n, seed, df);
 	}
 
 	template <class T>
-	T rgeom(size_t n, double prob)
+	T rgamma(size_t n, double shape, double rate = 1.0, Seed *seed = nullptr)
 	{
-		return rangen_internal::generic<T, Geom>(n, prob);
+		return internal::generate<T, Gamma>(n, seed, shape, rate);
+	}
+	
+	template <class T>
+	T rgamma2(size_t n, double shape, double rate = 1.0, Seed *seed = nullptr)
+	{
+		return internal::generate<T, Gamma_parallel>(n, seed, shape, rate);
 	}
 
 	template <class T>
-	T rcauchy(size_t n, double location = 0.0, double scale = 1.0)
+	T rgeom(size_t n, double prob, Seed *seed = nullptr)
 	{
-		return rangen_internal::generic<T, Cauchy>(n, location, scale);
+		return internal::generate<T, Geom>(n, seed, prob);
 	}
 
 	template <class T>
-	T rt(size_t n, double df, double ncp)
+	T rcauchy(size_t n, double location = 0.0, double scale = 1.0, Seed *seed = nullptr)
 	{
-		return rangen_internal::generic<T, StudentT>(n, df, ncp);
+		return internal::generate<T, Cauchy>(n, seed, location, scale);
 	}
 
 	template <class T>
-	T rpareto(size_t n, double shape = 1.0, double scale = 1.0)
+	T rt(size_t n, double df, double ncp, Seed *seed = nullptr)
 	{
-		return rangen_internal::generic<T, Pareto>(n, shape, scale);
+		return internal::generate<T, StudentT>(n, seed, df, ncp);
 	}
 
 	template <class T>
-	T rfrechet(size_t n, double shape = 1.0, double mean = 0.0, double scale = 1.0)
+	T rpareto(size_t n, double shape = 1.0, double scale = 1.0, Seed *seed = nullptr)
 	{
-		return rangen_internal::generic<T, Frechet>(n, shape, mean, scale);
+		return internal::generate<T, Pareto>(n, seed, shape, scale);
 	}
 
 	template <class T>
-	T rlaplace(size_t n, double mean = 0.0, double sigma = 1.0)
+	T rfrechet(size_t n, double shape = 1.0, double mean = 0.0, double scale = 1.0, Seed *seed = nullptr)
 	{
-		return rangen_internal::generic<T, Laplace>(n, mean, sigma);
+		return internal::generate<T, Frechet>(n, seed, shape, mean, scale);
 	}
 
 	template <class T>
-	T rgumble(size_t n, double mean = 0.0, double sigma = 1.0)
+	T rlaplace(size_t n, double mean = 0.0, double sigma = 1.0, Seed *seed = nullptr)
 	{
-		return rangen_internal::generic<T, Gumbel>(n, mean, sigma);
+		return internal::generate<T, Laplace>(n, seed, mean, sigma);
 	}
 
 	template <class T>
-	T rarcsine(size_t n, double min = 0.0, double max = 1.0)
+	T rgumbel(size_t n, double mean = 0.0, double sigma = 1.0, Seed *seed = nullptr)
 	{
-		return rangen_internal::generic<T, Arcsine>(n, min, max);
+		return internal::generate<T, Gumbel>(n, seed, mean, sigma);
 	}
 
 	template <class T>
-	T rnorm(size_t n, double mean = 0.0, double sd = 1.0)
+	T rarcsine(size_t n, double min = 0.0, double max = 1.0, Seed *seed = nullptr)
+	{
+		return internal::generate<T, Arcsine>(n, seed, min, max);
+	}
+
+	template <class T>
+	T rnorm(size_t n, double mean = 0.0, double sd = 1.0, Seed *seed = nullptr)
 	{
 		norm.set(mean, sd);
-		return rangen_internal::generic<T>(n, norm);
+		if(seed) norm.setSeed(seed);
+		return internal::generate<T>(n, norm);
 	}
 
 	template <class T>
-	T runif_mat(size_t nrow, size_t ncol, double min = 0.0, double max = 1.0)
+	T runif_mat(size_t nrow, size_t ncol, double min = 0.0, double max = 1.0, Seed *seed = nullptr)
 	{
-		rng2.set_bounds(min, max);
-		return rangen_internal::generic<T>(nrow, ncol, rng2);
+		unif.set_bounds(min, max);
+		if(seed) unif.setSeed(seed);
+		return internal::generate<T>(nrow, ncol, unif);
 	}
 
 	template <class T>
-	T rbeta_mat(size_t nrow, size_t ncol, double alpha, double beta)
+	T rbeta_mat(size_t nrow, size_t ncol, double alpha, double beta, Seed *seed = nullptr)
 	{
-		return rangen_internal::generic<T, Beta>(nrow, ncol, alpha, beta);
+		return internal::generate<T, Beta>(nrow, ncol, seed, alpha, beta);
 	}
 
 	template <class T>
-	T rexp_mat(size_t nrow, size_t ncol, double rate = 1.0)
+	T rexp_mat(size_t nrow, size_t ncol, double rate = 1.0, Seed *seed = nullptr)
 	{
-		return rangen_internal::generic<T, Exp>(nrow, ncol, rate);
+		return internal::generate<T, Exp>(nrow, ncol, seed, rate);
 	}
 
 	template <class T>
-	T rchisq_mat(size_t nrow, size_t ncol, double df)
+	T rchisq_mat(size_t nrow, size_t ncol, double df, Seed *seed = nullptr)
 	{
-		return rangen_internal::generic<T, Chisq>(nrow, ncol, df);
+		return internal::generate<T, Chisq>(nrow, ncol, seed, df);
 	}
 
 	template <class T>
-	T rgamma_mat(size_t nrow, size_t ncol, double shape, double rate = 1.0)
+	T rgamma_mat(size_t nrow, size_t ncol, double shape, double rate = 1.0, Seed *seed = nullptr)
 	{
-		return rangen_internal::generic<T, Gamma>(nrow, ncol, shape, rate);
+		return internal::generate<T, Gamma>(nrow, ncol, seed, shape, rate);
 	}
 
 	template <class T>
-	T rgeom_mat(size_t nrow, size_t ncol, double prob)
+	T rgeom_mat(size_t nrow, size_t ncol, double prob, Seed *seed = nullptr)
 	{
-		return rangen_internal::generic<T, Geom>(nrow, ncol, prob);
+		return internal::generate<T, Geom>(nrow, ncol, seed, prob);
 	}
 
 	template <class T>
-	T rcauchy_mat(size_t nrow, size_t ncol, double location = 0.0, double scale = 1.0)
+	T rcauchy_mat(size_t nrow, size_t ncol, double location = 0.0, double scale = 1.0, Seed *seed = nullptr)
 	{
-		return rangen_internal::generic<T, Cauchy>(nrow, ncol, location, scale);
+		return internal::generate<T, Cauchy>(nrow, ncol, seed, location, scale);
 	}
 
 	template <class T>
-	T rt_mat(size_t nrow, size_t ncol, double df, double ncp)
+	T rt_mat(size_t nrow, size_t ncol, double df, double ncp, Seed *seed = nullptr)
 	{
-		return rangen_internal::generic<T, StudentT>(nrow, ncol, df, ncp);
+		return internal::generate<T, StudentT>(nrow, ncol, seed, df, ncp);
 	}
 
 	template <class T>
-	T rpareto_mat(size_t nrow, size_t ncol, double shape = 1.0, double scale = 1.0)
+	T rpareto_mat(size_t nrow, size_t ncol, double shape = 1.0, double scale = 1.0, Seed *seed = nullptr)
 	{
-		return rangen_internal::generic<T, Pareto>(nrow, ncol, shape, scale);
+		return internal::generate<T, Pareto>(nrow, ncol, seed, shape, scale);
 	}
 
 	template <class T>
-	T rfrechet_mat(size_t nrow, size_t ncol, double shape = 1.0, double mean = 0.0, double scale = 1.0)
+	T rfrechet_mat(size_t nrow, size_t ncol, double shape = 1.0, double mean = 0.0, double scale = 1.0, Seed *seed = nullptr)
 	{
-		return rangen_internal::generic<T, Frechet>(nrow, ncol, shape, mean, scale);
+		return internal::generate<T, Frechet>(nrow, ncol, seed, shape, mean, scale);
 	}
 
 	template <class T>
-	T rlaplace_mat(size_t nrow, size_t ncol, double mean = 0.0, double sigma = 1.0)
+	T rlaplace_mat(size_t nrow, size_t ncol, double mean = 0.0, double sigma = 1.0, Seed *seed = nullptr)
 	{
-		return rangen_internal::generic<T, Laplace>(nrow, ncol, mean, sigma);
+		return internal::generate<T, Laplace>(nrow, ncol, seed, mean, sigma);
 	}
 
 	template <class T>
-	T rgumble_mat(size_t nrow, size_t ncol, double mean = 0.0, double sigma = 1.0)
+	T rgumbel_mat(size_t nrow, size_t ncol, double mean = 0.0, double sigma = 1.0, Seed *seed = nullptr)
 	{
-		return rangen_internal::generic<T, Gumbel>(nrow, ncol, mean, sigma);
+		return internal::generate<T, Gumbel>(nrow, ncol, seed, mean, sigma);
 	}
 
 	template <class T>
-	T rarcsine_mat(size_t nrow, size_t ncol, double min = 0.0, double max = 1.0)
+	T rarcsine_mat(size_t nrow, size_t ncol, double min = 0.0, double max = 1.0, Seed *seed = nullptr)
 	{
-		return rangen_internal::generic<T, Arcsine>(nrow, ncol, min, max);
+		return internal::generate<T, Arcsine>(nrow, ncol, seed, min, max);
 	}
 
 	template <class T>
-	T rnorm_mat(size_t nrow, size_t ncol, double mean = 0.0, double sd = 1.0)
+	T rnorm_mat(size_t nrow, size_t ncol, double mean = 0.0, double sd = 1.0, Seed *seed = nullptr)
 	{
 		norm.set(mean, sd);
-		return rangen_internal::generic<T>(nrow, ncol, norm);
+		if(seed) norm.setSeed(seed);
+		return internal::generate<T>(nrow, ncol, norm);
+	}
+
+	
+	template <class Ret, class T>
+	Ret rdiri(size_t n, T a, T b, Seed *seed = nullptr){
+		typename internal::col<Ret>::type s_res = internal::getVector<typename internal::col<Ret>::type>(n);
+		Ret res = colRng<Ret>(n, internal::size(a), [&](size_t nc, double shape, double rate, Seed *s){
+			typename internal::col<Ret>::type r = rangen::rgamma<typename internal::col<Ret>::type>(nc, shape, rate, s);
+			if constexpr (internal::is_arma_mat<Ret>)
+			{
+				s_res += r;
+			}
+			else if constexpr (!internal::is_arma_mat<Ret>)
+			{
+				s_res = s_res + r;
+			}
+			return r;
+		}, false, 0, seed, a, b);
+
+		if constexpr (internal::is_arma_mat<Ret> )
+		{
+			res.each_col() /= s_res;
+		}
+		else if constexpr (internal::is_rcpp_mat<Ret>)
+		{
+            arma::mat Res = internal::getArmaFrom(res, false);
+			arma::vec s_Res = internal::getArmaColFrom(s_res, false);
+			Res.each_col() /= s_Res;
+		}
+		else if constexpr (!internal::is_arma_mat<Ret> && !internal::is_rcpp_mat<Ret>)
+		{
+			for (size_t i = 0; i < internal::ncol<Ret>(res); ++i)
+			{
+				res.column(i) /= s_res[i];
+			}
+		}
+
+		return res;
+	}
+
+	template <class Ret, class T>
+	Ret rdiri_special(size_t n, T a, T b, Seed *seed = nullptr){
+		Ret res = internal::getMatrix<Ret>(internal::size(a), n);
+		std::vector<Gamma> gammas;
+		gammas.reserve(internal::size(a));
+
+		for (size_t i=0; i<internal::size(a); ++i)
+		{
+			gammas[i] = Gamma(a[i], b[i]);
+			if(seed) gammas[i].setSeed(seed);
+		}
+
+        for (size_t i = 0; i < internal::size(a); ++i)
+        {
+			double s = 0.0;
+			arma::colvec r(res.colptr(i), n, false, true);
+            for(size_t i=0; i< n; ++i){
+				double val = gammas[i]();
+				r[i] = val;
+				s += val;
+			}
+			r /= s;
+        }
+		return res.t();
 	}
 }
