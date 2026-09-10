@@ -53,7 +53,7 @@ Manos Papadakis <papadakm95@gmail.com>
 %%  ~~further notes~~
 %}
 \seealso{
-\code{\link{rvmf}}
+\code{\link{Rnorm}}
 }
 
 \examples{
