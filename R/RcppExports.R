@@ -209,19 +209,3 @@ rbing <- function(n, Lam) {
     .Call(`_rangen_rbing`, n, Lam)
 }
 
-Rnorm <- function(n) {
-    .Call(`_rangen_Rnorm`, n)
-}
-
-Rnorm2 <- function(n) {
-    .Call(`_rangen_Rnorm2`, n)
-}
-
-Rnorm64 <- function(n) {
-    .Call(`_rangen_Rnorm64`, n)
-}
-
-Rnorm64_port <- function(n) {
-    .Call(`_rangen_Rnorm64_port`, n)
-}
-
