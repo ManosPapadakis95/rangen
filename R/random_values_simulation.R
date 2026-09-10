@@ -1,5 +1,5 @@
 # [export]
-racg <- function(n, sigma, seed = rangen::new.Seed()) {
+racg <- function(n, sigma, seed = rangen::new.seed()) {
   ## n is the sample size,
   ## mu is the mean vector and
   ## sigma is the covariance matrix
@@ -26,7 +26,7 @@ rbingham <- function(n, A) {
 
 
 # [export]
-rmvlaplace <- function(n, lam, mu, G, seed = rangen::new.Seed()) {
+rmvlaplace <- function(n, lam, mu, G, seed = rangen::new.seed()) {
   ## n is the sample size
   ## lam is the parameter of the exponential distribution
   ## m is the mean vector
@@ -44,7 +44,7 @@ rmvlaplace <- function(n, lam, mu, G, seed = rangen::new.Seed()) {
 
 
 # [export]
-rmvnorm <- function(n, mu, sigma, seed = rangen::new.Seed()) {
+rmvnorm <- function(n, mu, sigma, seed = rangen::new.seed()) {
   p <- length(mu)
   x <- rangen::Rnorm.mat(n, p, seed = seed)
   x %*% chol(sigma) + rep(mu, rep(n, p))
@@ -52,7 +52,7 @@ rmvnorm <- function(n, mu, sigma, seed = rangen::new.Seed()) {
 
 
 # [export]
-rmvt <- function(n, mu, sigma, v, seed = rangen::new.Seed()) {
+rmvt <- function(n, mu, sigma, v, seed = rangen::new.seed()) {
   ## n is the sample size
   ## mu is the mean vector
   ## sigma is the covariance matrix
