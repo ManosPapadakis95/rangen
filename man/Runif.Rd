@@ -51,49 +51,56 @@ Functions to simulate random values from different probability distributions: un
 }
 
 \usage{
-Runif(n, min = 0, max = 1) 
-Rbeta(n, alpha, beta)
-Rexp(n, rate = 1)
-Rchisq(n, df)
-Rgamma(n, shape, rate = 1)
-Rcauchy(n, location = 0, scale = 1)
-Rt(n, df, ncp)
-Rgeom(n, prob)
-Rpareto(n, shape = 1, scale = 1)
-Rfrechet(n, lambda = 1, mu = 0, sigma = 1)
-Rlaplace(n, mu = 0, sigma = 1)
-Rgumbel(n, mu = 0, sigma = 1)
-Rarcsine(n, min = 0, max = 1)
-Rnorm(n, mean = 0, sd = 1)
-Runif.mat(nrow, ncol, min = 0, max = 1) 
-Rbeta.mat(nrow, ncol, alpha, beta)
-Rexp.mat(nrow, ncol, rate = 1)
-Rchisq.mat(nrow, ncol, df)
-Rgamma.mat(nrow, ncol, shape, rate = 1)
-Rcauchy.mat(nrow, ncol, location = 0, scale = 1)
-Rt.mat(nrow, ncol, df, ncp)
-Rgeom.mat(nrow, ncol, prob)
-Rpareto.mat(nrow, ncol, shape = 1, scale = 1)
-Rfrechet.mat(nrow, ncol, lambda = 1, mu = 0, sigma = 1)
-Rlaplace.mat(nrow, ncol, mu = 0, sigma = 1)
-Rgumbel.mat(nrow, ncol, mu = 0, sigma = 1)
-Rarcsine.mat(nrow, ncol, min = 0, max = 1)
-Rnorm.mat(nrow, ncol, mean = 0, sd = 1)
-colRunif(nrow, ncol, min = rep_len(0, ncol), max = rep_len(1, ncol))
-colRbeta(nrow, ncol, alpha, beta)
-colRexp(nrow, ncol, rate = rep_len(1, ncol))
-colRchisq(nrow, ncol, df)
-colRgamma(nrow, ncol, shape, rate = rep_len(1, ncol))
-colRgeom(nrow, ncol, prob)
-colRcauchy(nrow, ncol, location = rep_len(0, ncol), scale = rep_len(1, ncol))
-colRt(nrow, ncol, df, ncp)
-colRpareto(nrow, ncol, shape = rep_len(1, ncol), scale = rep_len(1, ncol))
-colRfrechet(nrow, ncol, lambda = rep_len(1, ncol), 
-mu = rep_len(0, ncol), sigma = rep_len(1, ncol))
-colRlaplace(nrow, ncol, mu = rep_len(0, ncol), sigma = rep_len(1, ncol))
-colRgumbel(nrow, ncol, mu = rep_len(0, ncol), sigma = rep_len(1, ncol))
-colRarcsine(nrow, ncol, min = rep_len(0, ncol), max = rep_len(1, ncol))
-colRnorm(nrow, ncol, mean = rep_len(0, ncol), sd = rep_len(1, ncol))
+Runif(n, min = 0, max = 1, seed = new.seed())
+Rbeta(n, alpha, beta, seed = new.seed())
+Rexp(n, rate = 1, seed = new.seed())
+Rchisq(n, df, seed = new.seed())
+Rgamma(n, shape, rate = 1, seed = new.seed())
+Rcauchy(n, location = 0, scale = 1, seed = new.seed())
+Rt(n, df, ncp, seed = new.seed())
+Rgeom(n, prob, seed = new.seed())
+Rpareto(n, shape = 1, scale = 1, seed = new.seed())
+Rfrechet(n, lambda = 1, mu = 0, sigma = 1, seed = new.seed())
+Rlaplace(n, mu = 0, sigma = 1, seed = new.seed())
+Rgumbel(n, mu = 0, sigma = 1, seed = new.seed())
+Rarcsine(n, min = 0, max = 1, seed = new.seed())
+Rnorm(n, mean = 0, sd = 1, seed = new.seed())
+Runif.mat(nrow, ncol, min = 0, max = 1, seed = new.seed())
+Rbeta.mat(nrow, ncol, alpha, beta, seed = new.seed())
+Rexp.mat(nrow, ncol, rate = 1, seed = new.seed())
+Rchisq.mat(nrow, ncol, df, seed = new.seed())
+Rgamma.mat(nrow, ncol, shape, rate = 1, seed = new.seed())
+Rcauchy.mat(nrow, ncol, location = 0, scale = 1, seed = new.seed())
+Rt.mat(nrow, ncol, df, ncp, seed = new.seed())
+Rgeom.mat(nrow, ncol, prob, seed = new.seed())
+Rpareto.mat(nrow, ncol, shape = 1, scale = 1, seed = new.seed())
+Rfrechet.mat(nrow, ncol, lambda = 1, mu = 0, sigma = 1, seed = new.seed())
+Rlaplace.mat(nrow, ncol, mu = 0, sigma = 1, seed = new.seed())
+Rgumbel.mat(nrow, ncol, mu = 0, sigma = 1, seed = new.seed())
+Rarcsine.mat(nrow, ncol, min = 0, max = 1, seed = new.seed())
+Rnorm.mat(nrow, ncol, mean = 0, sd = 1, seed = new.seed())
+colRunif(nrow, ncol, min = rep_len(0, ncol), max = rep_len(1, ncol),
+  seed = new.seed(), parallel = FALSE, cores = 0)
+colRbeta(nrow, ncol, alpha, beta, seed = new.seed())
+colRexp(nrow, ncol, rate = rep_len(1, ncol), seed = new.seed())
+colRchisq(nrow, ncol, df, seed = new.seed())
+colRgamma(nrow, ncol, shape, rate = rep_len(1, ncol), seed = new.seed())
+colRgeom(nrow, ncol, prob, seed = new.seed())
+colRcauchy(nrow, ncol, location = rep_len(0, ncol), scale = rep_len(1, ncol),
+  seed = new.seed())
+colRt(nrow, ncol, df, ncp, seed = new.seed())
+colRpareto(nrow, ncol, shape = rep_len(1, ncol), scale = rep_len(1, ncol),
+  seed = new.seed())
+colRfrechet(nrow, ncol, lambda = rep_len(1, ncol), mu = rep_len(0, ncol),
+  sigma = rep_len(1, ncol), seed = new.seed())
+colRlaplace(nrow, ncol, mu = rep_len(0, ncol), sigma = rep_len(1, ncol),
+  seed = new.seed())
+colRgumbel(nrow, ncol, mu = rep_len(0, ncol), sigma = rep_len(1, ncol),
+  seed = new.seed())
+colRarcsine(nrow, ncol, min = rep_len(0, ncol), max = rep_len(1, ncol),
+  seed = new.seed())
+colRnorm(nrow, ncol, mean = rep_len(0, ncol), sd = rep_len(1, ncol),
+  seed = new.seed())
 new.seed(seed = nanoTime())
 }
 
@@ -141,7 +148,16 @@ The non-centrality parameter.
 The probability of success on each trial.
 }
 \item{seed}{
-A single value, interpreted as an integer.
+For \code{new.seed}: a number used as the initial state of the generator.
+For all other functions: a seed object created by \code{new.seed}.
+To reproduce results, pass \code{new.seed(x)} with the same \code{x}.
+}
+\item{parallel}{
+\code{colRunif} only: should the columns be generated in parallel in C++? TRUE or FALSE.
+}
+\item{cores}{
+\code{colRunif} only: number of cores to use when \code{parallel = TRUE}.
+Default value is 0, which uses the OpenMP default number of threads.
 }
 \item{mean}{
 Vector of means.
@@ -179,7 +195,9 @@ Vector of standard deviations.
 
 \item \code{Rarcsine, Rarcsine.mat, colRarcsine}: generates random values from the arcsine distribution over the interval \code{[min, max]}. The type used is \eqn{\text{min} + (\text{max} - \text{min}) \cdot \sin^2(\pi U / 2)}, where \code{U} is a uniform random variable in (0, 1).
 
-\item \code{new.seed}: Set the seed for the Rngs. Not working with parallel version of column - row sample.
+\item \code{new.seed}: creates and returns a seed object of class \code{"seed"} that holds
+the generator state. Its fields \code{initialState} and \code{state} can be read and
+set with \code{$}. Seeding is not supported by the parallel versions of column and row sampling.
 }
 }
 
@@ -188,6 +206,7 @@ Vector of standard deviations.
 Each \code{function}, for example \code{Runif}, returns a vector with simulated values from the respective distribution.
 Each \code{function.mat}, for example \code{Runif.mat}, returns a matrix with simulated values from the respective distribution.
 Each \code{colFunction}, for example \code{colRunif}, returns a matrix with column major simulated values from the respective distribution.
+\code{new.seed} returns an object of class \code{"seed"}.
 }
 
 \author{

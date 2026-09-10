@@ -10,8 +10,8 @@ Multivariate normal and t random values simulation.
 }
 
 \usage{
-rmvnorm(n, mu, sigma, seed = NULL)
-rmvt(n, mu, sigma, v, seed = NULL)
+rmvnorm(n, mu, sigma, seed = rangen::new.seed())
+rmvt(n, mu, sigma, v, seed = rangen::new.seed())
 }
 
 \arguments{

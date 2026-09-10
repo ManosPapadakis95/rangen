@@ -12,12 +12,12 @@ Random integer values simulation.
 }
 
 \usage{
-Sample.int(n, size = n, replace = FALSE) 
-Sample(x, size = length(x), replace = FALSE)
-colSample(x, size = rep_len(nrow(x), ncol(x)), 
-replace = rep_len(FALSE, ncol(x)), parallel = FALSE, cores = 0)
-rowSample(x, size = rep_len(ncol(x), nrow(x)), 
-replace = rep_len(FALSE, nrow(x)), parallel = FALSE, cores = 0)
+Sample.int(n, size = n, replace = FALSE, seed = new.seed())
+Sample(x, size = length(x), replace = FALSE, seed = new.seed())
+colSample(x, size = rep_len(nrow(x), ncol(x)), replace = rep_len(FALSE, ncol(x)),
+  parallel = FALSE, cores = 0, seed = new.seed())
+rowSample(x, size = rep_len(ncol(x), nrow(x)), replace = rep_len(FALSE, nrow(x)),
+  parallel = FALSE, cores = 0, seed = new.seed())
 }
 
 \arguments{
@@ -38,7 +38,11 @@ Do you want to do it in parallel, for column - row major, in C++? TRUE or FALSE.
 }
 \item{cores}{
 Number of cores to use for parallelism. Valid only when argument parallel is set to TRUE. 
-Default value is 0 and it means the maximum supported cores.
+Default value is 0, which uses the OpenMP default number of threads..
+}
+\item{seed}{
+A seed object created by \code{\link{new.seed}}. To reproduce results, pass
+\code{new.seed(x)} with the same \code{x}. Not supported by the parallel versions.
 }
 }
 
