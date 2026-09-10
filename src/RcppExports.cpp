@@ -756,50 +756,6 @@ BEGIN_RCPP
     return rcpp_result_gen;
 END_RCPP
 }
-// Rnorm
-NumericVector Rnorm(size_t n);
-RcppExport SEXP _rangen_Rnorm(SEXP nSEXP) {
-BEGIN_RCPP
-    Rcpp::RObject rcpp_result_gen;
-    Rcpp::RNGScope rcpp_rngScope_gen;
-    Rcpp::traits::input_parameter< size_t >::type n(nSEXP);
-    rcpp_result_gen = Rcpp::wrap(Rnorm(n));
-    return rcpp_result_gen;
-END_RCPP
-}
-// Rnorm2
-NumericVector Rnorm2(size_t n);
-RcppExport SEXP _rangen_Rnorm2(SEXP nSEXP) {
-BEGIN_RCPP
-    Rcpp::RObject rcpp_result_gen;
-    Rcpp::RNGScope rcpp_rngScope_gen;
-    Rcpp::traits::input_parameter< size_t >::type n(nSEXP);
-    rcpp_result_gen = Rcpp::wrap(Rnorm2(n));
-    return rcpp_result_gen;
-END_RCPP
-}
-// Rnorm64
-NumericVector Rnorm64(size_t n);
-RcppExport SEXP _rangen_Rnorm64(SEXP nSEXP) {
-BEGIN_RCPP
-    Rcpp::RObject rcpp_result_gen;
-    Rcpp::RNGScope rcpp_rngScope_gen;
-    Rcpp::traits::input_parameter< size_t >::type n(nSEXP);
-    rcpp_result_gen = Rcpp::wrap(Rnorm64(n));
-    return rcpp_result_gen;
-END_RCPP
-}
-// Rnorm64_port
-NumericVector Rnorm64_port(size_t n);
-RcppExport SEXP _rangen_Rnorm64_port(SEXP nSEXP) {
-BEGIN_RCPP
-    Rcpp::RObject rcpp_result_gen;
-    Rcpp::RNGScope rcpp_rngScope_gen;
-    Rcpp::traits::input_parameter< size_t >::type n(nSEXP);
-    rcpp_result_gen = Rcpp::wrap(Rnorm64_port(n));
-    return rcpp_result_gen;
-END_RCPP
-}
 
 static const R_CallMethodDef CallEntries[] = {
     {"_rangen_runif", (DL_FUNC) &_rangen_runif, 4},
@@ -854,10 +810,6 @@ static const R_CallMethodDef CallEntries[] = {
     {"_rangen_rangen_get_field_from_seed", (DL_FUNC) &_rangen_rangen_get_field_from_seed, 2},
     {"_rangen_rangen_set_field_in_seed", (DL_FUNC) &_rangen_rangen_set_field_in_seed, 3},
     {"_rangen_rbing", (DL_FUNC) &_rangen_rbing, 2},
-    {"_rangen_Rnorm", (DL_FUNC) &_rangen_Rnorm, 1},
-    {"_rangen_Rnorm2", (DL_FUNC) &_rangen_Rnorm2, 1},
-    {"_rangen_Rnorm64", (DL_FUNC) &_rangen_Rnorm64, 1},
-    {"_rangen_Rnorm64_port", (DL_FUNC) &_rangen_Rnorm64_port, 1},
     {NULL, NULL, 0}
 };
 
