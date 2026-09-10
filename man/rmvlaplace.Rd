@@ -58,8 +58,8 @@ R implementation and documentation: Michail Tsagris <mtsagris@uoc.gr>
 }
 
 \examples{
-m <- colmeans( as.matrix( iris[, 1:4] ) )
-s <- cov(iris[,1:4])
+m <- colMeans(as.matrix(iris[, 1:4]))
+s <- cov(iris[, 1:4])
 s <- s / det(s)^0.25
 lam <- 3
 x <- rmvlaplace(100, lam, m, s)

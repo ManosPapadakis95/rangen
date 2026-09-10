@@ -41,7 +41,7 @@
 \alias{colRgumbel}
 \alias{colRarcsine}
 \alias{colRnorm}
-\alias{setSeed}
+\alias{new.seed}
 \title{
 Random values simulation from various distributions
 }
@@ -94,7 +94,7 @@ colRlaplace(nrow, ncol, mu = rep_len(0, ncol), sigma = rep_len(1, ncol))
 colRgumbel(nrow, ncol, mu = rep_len(0, ncol), sigma = rep_len(1, ncol))
 colRarcsine(nrow, ncol, min = rep_len(0, ncol), max = rep_len(1, ncol))
 colRnorm(nrow, ncol, mean = rep_len(0, ncol), sd = rep_len(1, ncol))
-setSeed(seed = nanoTime())
+new.seed(seed = nanoTime())
 }
 
 \arguments{
@@ -179,7 +179,7 @@ Vector of standard deviations.
 
 \item \code{Rarcsine, Rarcsine.mat, colRarcsine}: generates random values from the arcsine distribution over the interval \code{[min, max]}. The type used is \eqn{\text{min} + (\text{max} - \text{min}) \cdot \sin^2(\pi U / 2)}, where \code{U} is a uniform random variable in (0, 1).
 
-\item \code{setSeed}: Set the seed for the Rngs. Not working with parallel version of column - row sample.
+\item \code{new.seed}: Set the seed for the Rngs. Not working with parallel version of column - row sample.
 }
 }
 

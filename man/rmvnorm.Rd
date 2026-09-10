@@ -62,11 +62,11 @@ R implementation and documentation: Michail Tsagris <mtsagris@uoc.gr>
 
 \examples{
 x <- as.matrix(iris[, 1:4])
-m <- colmeans(x)
+m <- colMeans(x)
 s <- cov(x)
 y <- rmvnorm(1000, m, s)
-res<-colmeans(y)
-res<-cov(y)
+res <- colMeans(y)
+res <- cov(y)
 y <- NULL
 }
 
