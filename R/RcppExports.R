@@ -205,6 +205,10 @@ new.seed <- function(seed = nanoTime()) {
     .Call(`_rangen_rangen_set_field_in_seed`, seed, name, value)
 }
 
+rbing <- function(n, Lam) {
+    .Call(`_rangen_rbing`, n, Lam)
+}
+
 Rnorm <- function(n) {
     .Call(`_rangen_Rnorm`, n)
 }

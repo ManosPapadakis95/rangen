@@ -1,0 +1,65 @@
+# [export]
+racg <- function(n, sigma, seed = rangen::new.Seed()) {
+  ## n is the sample size,
+  ## mu is the mean vector and
+  ## sigma is the covariance matrix
+  ## sigma does not have to be of full rank
+  p <- dim(sigma)[1]
+  x <- rangen::Rnorm.mat(n, p, seed = seed)
+  x <- x %*% chol(sigma)
+  x / sqrt( rowSums(x^2) )
+}
+
+######### Simulation using any symmetric A matrix
+# [export]
+rbingham <- function(n, A) {
+  p <- dim(A)[2] ## dimensionality of A
+  eig <- eigen(A)
+  lam <- eig$values ## eigenvalues
+  V <- eig$vectors ## eigenvectors
+  lam <- lam - lam[p]
+  lam <- lam[-p]
+  x <- rangen::rbing(n, lam)
+  ## the x contains the simulated values
+  tcrossprod(x, V) ## simulated data
+}
+
+
+# [export]
+rmvlaplace <- function(n, lam, mu, G, seed = rangen::new.Seed()) {
+  ## n is the sample size
+  ## lam is the parameter of the exponential distribution
+  ## m is the mean vector
+  ## G is a d x d covariance matrix with determinant 1
+  if (summary(det(G))[1] == 1) {
+    y <- paste("The determinant of the covariance matrix is not 1.")
+  } else {
+    d <- length(mu) ## dimensionality of the data
+    z <- rangen::Rexp(n, rate = lam, seed = seed)
+    x <- rangen::Rnorm.mat(n, d, seed = seed)
+    y <- sqrt(z) * x %*% chol(G) + rep(mu, rep(n, d)) ## the simulated sample
+  }
+  y
+}
+
+
+# [export]
+rmvnorm <- function(n, mu, sigma, seed = rangen::new.Seed()) {
+  p <- length(mu)
+  x <- rangen::Rnorm.mat(n, p, seed = seed)
+  x %*% chol(sigma) + rep(mu, rep(n, p))
+}
+
+
+# [export]
+rmvt <- function(n, mu, sigma, v, seed = rangen::new.Seed()) {
+  ## n is the sample size
+  ## mu is the mean vector
+  ## sigma is the covariance matrix
+  ## sigma does not have to be of full rank
+  ## v is the degrees of freedom
+  p <- length(mu)
+  x <- rangen::Rnorm.mat(n, p, seed = seed)
+  w <- sqrt(v / rangen::Rchisq(n, v, seed = seed))
+  w * x %*% chol(sigma) + rep(mu, rep(n, p))
+}
