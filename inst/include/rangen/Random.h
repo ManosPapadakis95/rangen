@@ -54,6 +54,9 @@ namespace rangen
 			static constexpr result_type max() { return std::numeric_limits<result_type>::max(); }
 
 			inline void setSeed(Seed *rng, bool owns_rng = false) const {
+				if(this->owns_rng && this->rng && this->rng != rng) { // owned, not null, and different from the new pointer
+					delete this->rng;
+				}
 				this->rng = rng;
 				this->owns_rng = owns_rng;
 			}
@@ -63,7 +66,7 @@ namespace rangen
 			
 		protected:
 		
-			mutable Seed *rng;
+			mutable Seed *rng = nullptr;
 			mutable bool owns_rng = false;
 		
 			Integer_Core(){};
@@ -84,7 +87,7 @@ namespace rangen
 					result_type rot = oldstate >> 59u;
 					return (xorshifted >> rot) | (xorshifted << ((-rot) & 31));
 				}
-				return std::numeric_limits<result_type>::quiet_NaN(); // Should never happen, but avoids undefined behavior if someone forgets to set the seed
+				std::logic_error("Random number generator not initialized. Please set the seed before generating random numbers.");
 			}
 		};
 	}
