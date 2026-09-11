@@ -7,6 +7,7 @@
 #include <chrono>
 #include <vector>
 #include <algorithm>
+#include <cstdint>
 
 //[[Rcpp::depends(zigg, RcppArmadillo)]]
 

@@ -1,5 +1,8 @@
 #pragma once
 
+#include <stdexcept>
+#include <exception>
+#include <atomic>
 #include "Random.h"
 #include "assertions.hpp"
 #include "distributions_extensions.h"
@@ -164,7 +167,7 @@ namespace rangen
 			return res;
 		}
 
-		template <class T>
+		template <class T, bool init_zero = false>
 		T getVector(size_t size)
 		{
 
@@ -175,7 +178,14 @@ namespace rangen
 
 			if constexpr (is_arma_vec<T>)
 			{
-				res = T(size, arma::fill::none);
+				if constexpr (init_zero)
+				{
+					res = T(size, arma::fill::zeros);
+				}
+				else
+				{
+					res = T(size, arma::fill::none);
+				}
 			}
 			else if constexpr (is_rcpp_vec<T>)
 			{
@@ -188,7 +198,7 @@ namespace rangen
 			return res;
 		}
 
-		template <class T>
+		template <class T, bool init_zero = false>
 		T getMatrix(size_t nrow, size_t ncol)
 		{
 
@@ -199,7 +209,14 @@ namespace rangen
 
 			if constexpr (is_arma_mat<T>)
 			{
-				res = T(nrow, ncol, arma::fill::none);
+				if constexpr (init_zero)
+				{
+					res = T(nrow, ncol, arma::fill::zeros);
+				}
+				else
+				{
+					res = T(nrow, ncol, arma::fill::none);
+				}
 			}
 			else if constexpr (is_rcpp_mat<T>)
 			{
@@ -510,12 +527,7 @@ namespace rangen
 			{
 				throw std::invalid_argument("Rcpp matrices are not thread safe. Please use `parallel = false`.");
 			}
-
-#ifdef _OPENMP
-#pragma omp parallel for num_threads(cores)
-#endif
-			for (size_t i = 0; i < ncol; ++i)
-			{
+			internal::parallel_for(ncol, cores, [&](size_t i) {
 				if constexpr (internal::is_arma_mat<Ret>)
 				{
 					res.col(i) = internal::colRng_helper<arma::Col<typename Ret::value_type>>(nrow, rngF, seed, internal::getArg(args, i)...);
@@ -524,29 +536,29 @@ namespace rangen
 				{
 					res.column(i) = internal::colRng_helper<typename Ret::col_type>(nrow, rngF, seed, internal::getArg(args, i)...);
 				}
-			}
+			});
 		}
 		else
 		{
 			for (size_t i = 0; i < ncol; ++i)
-        {
-            if constexpr (internal::is_arma_mat<Ret>)
-            {
-                res.col(i) = internal::colRng_helper<arma::Col<typename Ret::value_type>>(nrow, rngF, seed, internal::getArg(args, i)...);
-            }
-            else if constexpr (internal::is_rcpp_mat<Ret>)
-            {
-                res.column(i) = internal::colRng_helper<typename internal::col<Ret>::type>(nrow, rngF, seed, internal::getArg(args, i)...);
-            }
-			else if constexpr (!internal::is_arma_mat<Ret> && !internal::is_rcpp_mat<Ret>)
 			{
-				res.column(i) = internal::colRng_helper<typename Ret::col_type>(nrow, rngF, seed, internal::getArg(args, i)...);
+				if constexpr (internal::is_arma_mat<Ret>)
+				{
+					res.col(i) = internal::colRng_helper<arma::Col<typename Ret::value_type>>(nrow, rngF, seed, internal::getArg(args, i)...);
+				}
+				else if constexpr (internal::is_rcpp_mat<Ret>)
+				{
+					res.column(i) = internal::colRng_helper<typename internal::col<Ret>::type>(nrow, rngF, seed, internal::getArg(args, i)...);
+				}
+				else if constexpr (!internal::is_arma_mat<Ret> && !internal::is_rcpp_mat<Ret>)
+				{
+					res.column(i) = internal::colRng_helper<typename Ret::col_type>(nrow, rngF, seed, internal::getArg(args, i)...);
+				}
 			}
-        }
 		}
 
-        return res;
-    }
+		return res;
+	}
 
 	template <class Ret, class T, class S, class L>
 	Ret colSample(T x, S size, L replace, const bool parallel = false, const size_t cores = rangen::max_threads(), Seed *seed = nullptr)
@@ -979,29 +991,29 @@ namespace rangen
 		return res;
 	}
 
-	template <class Ret, class T>
-	Ret rdiri_special(size_t n, T a, T b, Seed *seed = nullptr){
-		Ret res = internal::getMatrix<Ret>(internal::size(a), n);
-		std::vector<Gamma> gammas;
-		gammas.reserve(internal::size(a));
+	// template <class Ret, class T>
+	// Ret rdiri_special(size_t n, T a, T b, Seed *seed = nullptr){
+	// 	Ret res = internal::getMatrix<Ret>(internal::size(a), n);
+	// 	std::vector<Gamma> gammas;
+	// 	gammas.reserve(internal::size(a));
 
-		for (size_t i=0; i<internal::size(a); ++i)
-		{
-			gammas[i] = Gamma(a[i], b[i]);
-			if(seed) gammas[i].setSeed(seed);
-		}
+	// 	for (size_t i=0; i<internal::size(a); ++i)
+	// 	{
+	// 		gammas[i] = Gamma(a[i], b[i]);
+	// 		if(seed) gammas[i].setSeed(seed);
+	// 	}
 
-        for (size_t i = 0; i < internal::size(a); ++i)
-        {
-			double s = 0.0;
-			arma::colvec r(res.colptr(i), n, false, true);
-            for(size_t i=0; i< n; ++i){
-				double val = gammas[i]();
-				r[i] = val;
-				s += val;
-			}
-			r /= s;
-        }
-		return res.t();
-	}
+    //     for (size_t i = 0; i < internal::size(a); ++i)
+    //     {
+	// 		double s = 0.0;
+	// 		arma::colvec r(res.colptr(i), n, false, true);
+    //         for(size_t i=0; i< n; ++i){
+	// 			double val = gammas[i]();
+	// 			r[i] = val;
+	// 			s += val;
+	// 		}
+	// 		r /= s;
+    //     }
+	// 	return res.t();
+	// }
 }

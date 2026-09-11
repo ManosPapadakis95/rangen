@@ -359,7 +359,7 @@ Rcpp::IntegerVector sample_int(size_t n, size_t size, const bool replace, SEXP s
 Rcpp::NumericVector sample(Rcpp::NumericVector x, size_t size, const bool replace, SEXP seed)
 {
     Rcpp::XPtr<rangen::Seed> rng(seed);
-    return rangen::sample<Rcpp::NumericVector>(x, size, replace, rng.get());
+    return rangen::sample<Rcpp::NumericVector>(x, size, replace, false, rng.get());
 }
 
 //[[Rcpp::export(name = "colSample", signature = {x, size = rep_len(nrow(x), ncol(x)), replace = rep_len(FALSE, ncol(x)), parallel = FALSE, cores = 0, seed = new.seed()})]]
