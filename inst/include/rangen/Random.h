@@ -16,7 +16,7 @@
 
 namespace rangen
 {
-
+	constexpr double PI = 3.14159265358979323846;
 	using std::numeric_limits;
 	using real = std::false_type;
 	using integer = std::true_type;
@@ -421,12 +421,12 @@ namespace rangen
 		Cauchy(double location = 0.0, double scale = 1.0) : location(location), scale(scale) {}
 
 		inline void setSeed(Seed *s, bool owns_rng = false) const {
-			norm.setSeed(s, owns_rng);
+			sunif.setSeed(s, owns_rng);
 		}
 
 		inline double operator()() const
 		{
-			return location + scale * std::tan(M_PI * norm());
+			return location + scale * std::tan(PI * sunif() - 0.5);
 		}
 	};
 
@@ -523,7 +523,7 @@ namespace rangen
 		}
 	
 		inline double operator()() const {
-			constexpr double P = M_PI / 2.0;
+			constexpr double P = PI / 2.0;
 			double k = std::sin(sunif() * P);
 			return min + (max - min) * k * k;
 		}

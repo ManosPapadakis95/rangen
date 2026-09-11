@@ -3,10 +3,10 @@
 #ifndef ASSERTIONS_H
 #define ASSERTIONS_H
 
+#include <utility>
+
 namespace Assertion
 {
-
-#include <utility>
 
     using namespace std;
 
@@ -67,6 +67,7 @@ namespace Assertion
     template <typename T>
     struct has_ncol<T, std::void_t<decltype(std::declval<T>().ncol())>> : std::true_type
     {
+        constexpr static void check_concept() {}
     };
 
     template <typename, typename T = std::void_t<>>
@@ -81,13 +82,14 @@ namespace Assertion
     template <typename T>
     struct has_nrow<T, std::void_t<decltype(std::declval<T>().nrow())>> : std::true_type
     {
+        constexpr static void check_concept() {}
     };
 
     template <typename T>
     constexpr void is_value_int()
     {
         constexpr auto ok = std::is_same<typename T::value_type, int>::value;
-        static_assert(!ok, "The template class value must be of type integer.");
+        static_assert(ok, "The template class value must be of type integer.");
     };
 }
 
