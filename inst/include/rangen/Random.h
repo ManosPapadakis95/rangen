@@ -4,6 +4,7 @@
 #include <cmath>
 #include <limits>
 #include <type_traits>
+#include <stdexcept>
 #include <chrono>
 #include <vector>
 #include <algorithm>
@@ -87,7 +88,7 @@ namespace rangen
 					result_type rot = oldstate >> 59u;
 					return (xorshifted >> rot) | (xorshifted << ((-rot) & 31));
 				}
-				std::logic_error("Random number generator not initialized. Please set the seed before generating random numbers.");
+				throw std::logic_error("Random number generator not initialized. Please set the seed before generating random numbers.");
 			}
 		};
 	}

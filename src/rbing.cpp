@@ -11,7 +11,11 @@ using namespace arma;
 using std::sort;
 
 //[[Rcpp::export]]
-NumericMatrix rbing(size_t n, NumericVector Lam) {
+NumericMatrix rbing(size_t n, NumericVector Lam, Seed *seed = nullptr) {
+
+  rangen::norm.setSeed(seed);
+  rangen::sunif.setSeed(seed);
+
   // lam are the q - 1 non zero eigenvalues
   NumericVector llam_full=clone(Lam);
   sort(llam_full.begin(),llam_full.end(),std::greater<double>()); // sort the eigenvalues in desceding order
