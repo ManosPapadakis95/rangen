@@ -137,9 +137,24 @@ namespace rangen
 			iota(this->indices.begin(), this->indices.end(), min_bound);
 		}
 
+		// result_type operator()() const
+		// {
+		// 	auto index = (size_t)this->pcg32_random_r() % this->indices.size();
+		// 	auto res = this->indices[index];
+		// 	this->remove_index(index);
+		// 	return res;
+		// }
+
 		result_type operator()() const
 		{
-			auto index = (size_t)this->pcg32_random_r() % this->indices.size();
+			const uint64_t r = this->indices.size(); // values still available (>= 1, guaranteed by sample())
+			const uint64_t threshold = (uint64_t(1) << 32) % r;
+			uint64_t x = this->pcg32_random_r();
+			while (x < threshold)
+			{
+				x = this->pcg32_random_r();
+			}
+			const size_t index = static_cast<size_t>(x % r);
 			auto res = this->indices[index];
 			this->remove_index(index);
 			return res;
@@ -149,21 +164,41 @@ namespace rangen
 	template <typename T>
 	class uniform<T, true> : public internal::Integer_Core
 	{
+		int32_t min_bound;
+		uint64_t range;     // number of possible values: max - min + 1 (>= 1, guaranteed by sample())
+		uint64_t threshold; // raw draws below this are redrawn, to remove the bias of %
 
-		int32_t min_bound, max_bound;
+		void compute(int32_t min_b, int32_t max_b)
+		{
+			min_bound = min_b;
+			range = static_cast<uint64_t>(static_cast<int64_t>(max_b) - min_b + 1);
+			threshold = (uint64_t(1) << 32) % range;
+		}
 
 	public:
-		uniform(int32_t min_bound = 0, int32_t max_bound = 0) : min_bound(min_bound), max_bound(max_bound) {
+		uniform(int32_t min_bound = 0, int32_t max_bound = 0)
+		{
+			compute(min_bound, max_bound);
 		}
 
-		void set_bounds(int32_t min_bound, int32_t max_bound){
-			this->min_bound = min_bound; 
-			this->max_bound = max_bound;
+		void set_bounds(int32_t min_bound, int32_t max_bound)
+		{
+			compute(min_bound, max_bound);
 		}
+
+		// int32_t operator()() const
+		// {
+		// 	return this->pcg32_random_r() % this->max_bound + this->min_bound;
+		// }
 
 		int32_t operator()() const
 		{
-			return this->pcg32_random_r() % this->max_bound + this->min_bound;
+			uint64_t x = this->pcg32_random_r();
+			while (x < threshold)
+			{
+				x = this->pcg32_random_r();
+			}
+			return static_cast<int32_t>(min_bound + static_cast<int64_t>(x % range));
 		}
 	};
 

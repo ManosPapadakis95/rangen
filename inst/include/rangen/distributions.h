@@ -302,6 +302,50 @@ namespace rangen
 				return arg[i]; // vector: index into it
 		}
 
+				// Runs body(i) for i in [0, n) with OpenMP.
+		// An exception must not leave an OpenMP region (it calls std::terminate and kills R),
+		// so each iteration catches it, the first one is stored, the remaining iterations are
+		// skipped, and it is rethrown after the loop, where Rcpp turns it into an R error.
+		template <class Body>
+		void parallel_for(size_t n, size_t cores, Body &&body)
+		{
+			std::exception_ptr eptr = nullptr;
+			std::atomic<bool> failed{false};
+
+#ifdef _OPENMP
+#pragma omp parallel for num_threads(cores)
+#endif
+			for (size_t i = 0; i < n; ++i)
+			{
+				if (failed.load(std::memory_order_relaxed))
+				{
+					continue; // an error already happened, skip the remaining work
+				}
+				try
+				{
+					body(i);
+				}
+				catch (...)
+				{
+#ifdef _OPENMP
+#pragma omp critical(rangen_parallel_exception)
+#endif
+					{
+						if (!eptr)
+						{
+							eptr = std::current_exception();
+						}
+					}
+					failed.store(true, std::memory_order_relaxed);
+				}
+			}
+
+			if (eptr)
+			{
+				std::rethrow_exception(eptr);
+			}
+		}
+
 	}
 
 	inline unsigned int max_threads()
@@ -313,11 +357,30 @@ namespace rangen
 #endif
 	}
 
-	template <class Ret, class T = Ret>
+		template <class Ret, class T = Ret>
 	Ret sample(T x, size_t size, const bool replace = false, const bool thread_safe = false, Seed *seed = nullptr)
 	{
+		const size_t n = internal::size(x);
+
+		// R: sample(numeric(0)) returns an empty vector, but sample(numeric(0), k) with k > 0 is an error.
+		// The early return also avoids n - 1 underflowing below.
+		if (n == 0)
+		{
+			if (size > 0)
+			{
+				throw std::invalid_argument("invalid first argument");
+			}
+			return internal::getVector<Ret>(0);
+		}
+
+		// R: without replacement the sample cannot be larger than the population.
+		// Without this check, the generator runs out of indices and divides by zero.
+		if (!replace && size > n)
+		{
+			throw std::invalid_argument("cannot take a sample larger than the population when 'replace = FALSE'");
+		}
+
 		Ret res = internal::getVector<Ret>(size);
-		size_t n = internal::size(x);
 
 		if (replace)
 		{
@@ -364,11 +427,34 @@ namespace rangen
 		return res;
 	}
 
-	template <class Ret>
+		template <class Ret>
 	Ret sample(size_t start, size_t end, size_t size, const bool replace = false, const bool thread_safe = false, Seed *seed = nullptr)
 	{
+		// The range [start, end] is inclusive. end == start - 1 means an empty population (R: sample.int(0)).
+		if (end + 1 < start)
+		{
+			throw std::invalid_argument("invalid first argument");
+		}
+		const size_t n = end + 1 - start;
+
+		// R: sample.int(0) returns integer(0), but sample.int(0, k) with k > 0 is an error.
+		if (n == 0)
+		{
+			if (size > 0)
+			{
+				throw std::invalid_argument("invalid first argument");
+			}
+			return internal::getVector<Ret>(0);
+		}
+
+		// R: sample.int(5, 6) is an error. The old guard silently returned a vector of zeros instead.
+		if (!replace && size > n)
+		{
+			throw std::invalid_argument("cannot take a sample larger than the population when 'replace = FALSE'");
+		}
+
 		Ret res = internal::getVector<Ret>(size);
-		
+
 		if (replace)
 		{
 			if (thread_safe)
@@ -390,7 +476,7 @@ namespace rangen
 				}
 			}
 		}
-		else if(end - start +1U >= size)
+		else
 		{
 			if (thread_safe)
 			{
@@ -422,7 +508,7 @@ namespace rangen
 		if(parallel){
 			if constexpr (internal::is_rcpp_mat<Ret>)
 			{
-				Rcpp::stop("Rcpp matrices are not thread safe. Please use `parallel = false`.");
+				throw std::invalid_argument("Rcpp matrices are not thread safe. Please use `parallel = false`.");
 			}
 
 #ifdef _OPENMP
@@ -463,25 +549,27 @@ namespace rangen
     }
 
 	template <class Ret, class T, class S, class L>
-		Ret colSample(T x, S size, L replace, const bool parallel = false, const size_t cores = rangen::max_threads(), Seed *seed = nullptr)
-		{
+	Ret colSample(T x, S size, L replace, const bool parallel = false, const size_t cores = rangen::max_threads(), Seed *seed = nullptr)
+	{
 		const size_t n = internal::ncol(x);
 		const size_t m = *std::max_element(size.begin(), size.end());
 		Ret res = internal::getMatrix<Ret>(m, n);
 
 		if (parallel)
 		{
-
 			if constexpr (internal::is_rcpp_mat<T>)
 			{
-				Rcpp::stop("Rcpp matrices are not thread safe. Please use `parallel = false`.");
+				throw std::invalid_argument("Rcpp matrices are not thread safe. Please use `parallel = false`.");
 			}
 
-#ifdef _OPENMP
-#pragma omp parallel for num_threads(cores)
-#endif
-			for (size_t i = 0; i < n; ++i)
-			{
+			internal::parallel_for(n, cores, [&](size_t i) {
+				// The result is a matrix, so every column has m rows. A shorter sample would be copied
+				// into a longer column and read out of bounds. sample() cannot see this, so check it here.
+				if (static_cast<size_t>(size[i]) != m)
+				{
+					throw std::invalid_argument("invalid 'size' argument: all sizes must be equal");
+				}
+
 				if constexpr (internal::is_arma_mat<T>)
 				{
 					res.col(i) = sample<arma::Col<typename T::value_type>>(x.col(i), size[i], replace[i], parallel, seed);
@@ -490,12 +578,18 @@ namespace rangen
 				{
 					res.column(i) = sample<typename T::col_type>(x.column(i), size[i], replace[i], parallel, seed);
 				}
-			}
+			});
 		}
 		else
 		{
 			for (size_t i = 0; i < n; ++i)
 			{
+				// Same reason as above. Outside OpenMP the exception propagates normally.
+				if (static_cast<size_t>(size[i]) != m)
+				{
+					throw std::invalid_argument("invalid 'size' argument: all sizes must be equal");
+				}
+
 				if constexpr (internal::is_arma_mat<T>)
 				{
 					res.col(i) = sample<arma::Col<typename T::value_type>>(x.col(i), size[i], replace[i], parallel, seed);
@@ -513,7 +607,7 @@ namespace rangen
 		return res;
 	}
 
-	template <class Ret, class T, class S, class L>
+		template <class Ret, class T, class S, class L>
 	Ret rowSample(T x, S size, L replace, const bool parallel = false, const size_t cores = rangen::max_threads(), Seed *seed = nullptr)
 	{
 		const size_t m = internal::nrow(x);
@@ -522,17 +616,19 @@ namespace rangen
 
 		if (parallel)
 		{
-
-			if (internal::is_rcpp_mat<T>)
+			if constexpr (internal::is_rcpp_mat<T>)
 			{
-				Rcpp::stop("Rcpp matrices are not thread safe. Please use `parallel = false`.");
+				throw std::invalid_argument("Rcpp matrices are not thread safe. Please use `parallel = false`.");
 			}
 
-#ifdef _OPENMP
-#pragma omp parallel for num_threads(cores)
-#endif
-			for (size_t i = 0; i < m; ++i)
-			{
+			internal::parallel_for(m, cores, [&](size_t i) {
+				// The result is a matrix, so every row has n columns. A shorter sample would be copied
+				// into a longer row and read out of bounds. sample() cannot see this, so check it here.
+				if (static_cast<size_t>(size[i]) != n)
+				{
+					throw std::invalid_argument("invalid 'size' argument: all sizes must be equal");
+				}
+
 				if constexpr (internal::is_arma_mat<T>)
 				{
 					res.row(i) = sample<arma::Row<typename T::value_type>>(x.row(i), size[i], replace[i], parallel, seed);
@@ -541,12 +637,18 @@ namespace rangen
 				{
 					res.row(i) = sample<typename T::row_type>(x.row(i), size[i], replace[i], parallel, seed);
 				}
-			}
+			});
 		}
 		else
 		{
 			for (size_t i = 0; i < m; ++i)
 			{
+				// Same reason as above. Outside OpenMP the exception propagates normally.
+				if (static_cast<size_t>(size[i]) != n)
+				{
+					throw std::invalid_argument("invalid 'size' argument: all sizes must be equal");
+				}
+
 				if constexpr (internal::is_arma_mat<T>)
 				{
 					res.row(i) = sample<arma::Row<typename T::value_type>>(x.row(i), size[i], replace[i], parallel, seed);
