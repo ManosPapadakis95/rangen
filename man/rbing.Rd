@@ -7,16 +7,20 @@ Simulation from a Bingham distribution using the code suggested by Kent et al. (
 }
 
 \usage{
-rbing(n, lam)
+rbing(n, Lam, seed = new.seed())
 }
 
 \arguments{
 \item{n}{
 Sample size.
 }
-\item{lam}{
-Eigenvalues of the diagonal symmetric matrix of the Bingham distribution. 
+\item{Lam}{
+Eigenvalues of the diagonal symmetric matrix of the Bingham distribution.
 See details for more information on this.
+}
+\item{seed}{
+A seed object created by \code{\link{new.seed}}. To reproduce results, pass
+\code{new.seed(x)} with the same \code{x}.
 }
 }
 
