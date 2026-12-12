@@ -280,7 +280,10 @@ namespace rangen
 						double res = d * v * rate;
 						if (boosted)
 						{
-							return res * std::exp(std::log(u) * inv_init_shape); // Faster than pow()
+							// Needs a fresh uniform: the accepted u is not
+							// Uniform(0, 1) and is correlated with x.
+							const double u2 = sunif();
+							return res * std::exp(std::log(u2) * inv_init_shape); // Faster than pow()
 						}
 						else
 						{
@@ -338,7 +341,10 @@ namespace rangen
 						double res = d * v * rate;
 						if (boosted)
 						{
-							return res * std::exp(std::log(u) * inv_init_shape); // Faster than pow()
+							// Needs a fresh uniform: the accepted u is not
+							// Uniform(0, 1) and is correlated with x.
+							const double u2 = sunif();
+							return res * std::exp(std::log(u2) * inv_init_shape); // Faster than pow()
 						}
 						else
 						{
