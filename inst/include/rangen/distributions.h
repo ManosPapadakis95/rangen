@@ -683,6 +683,11 @@ namespace rangen
 		void runif(T &x, double min = 0.0, double max = 1.0, Seed *seed = nullptr)
 		{
 			unif.set_bounds(min, max);
+			// The seed parameter was accepted and then ignored, so the global
+			// unif kept whatever seed a previous call had left on it -- or none
+			// at all, which now throws. set_seed() installs an owned seed when
+			// the caller passes nullptr, matching every other fill:: function.
+			internal::set_seed(seed, unif);
 			return internal::generate<T>(x, unif);
 		}
 
