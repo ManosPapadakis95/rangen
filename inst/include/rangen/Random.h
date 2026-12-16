@@ -45,6 +45,20 @@ namespace rangen
 	namespace internal
 	{
 
+		// One PCG32 step: advances the state and returns the output word.
+		// A free function so that generators which do not derive from
+		// Integer_Core -- Norm, which derives from zigg::Ziggurat -- can still
+		// draw from the same stream.
+		inline uint32_t pcg32_next(Seed &s)
+		{
+			Seed::type oldstate = s.state;
+			// Advance internal state
+			s.state = oldstate * 6364136223846793005ULL + (s.initialState | 1);
+			// Calculate output function (XSH RR), uses old state for max ILP
+			uint32_t xorshifted = ((oldstate >> 18u) ^ oldstate) >> 27u;
+			uint32_t rot = oldstate >> 59u;
+			return (xorshifted >> rot) | (xorshifted << ((-rot) & 31));
+		}
 
 		class Integer_Core
 		{
@@ -80,13 +94,7 @@ namespace rangen
 			result_type pcg32_random_r() const
 			{
 				if(rng){
-					Seed::type oldstate = rng->state;
-					// Advance internal state
-					rng->state = oldstate * 6364136223846793005ULL + (rng->initialState | 1);
-					// Calculate output function (XSH RR), uses old state for max ILP
-					result_type xorshifted = ((oldstate >> 18u) ^ oldstate) >> 27u;
-					result_type rot = oldstate >> 59u;
-					return (xorshifted >> rot) | (xorshifted << ((-rot) & 31));
+					return pcg32_next(*rng);
 				}
 				throw std::logic_error("Random number generator not initialized. Please set the seed before generating random numbers.");
 			}
@@ -110,7 +118,13 @@ namespace rangen
 		}
 		
 		inline void setSeed(Seed *s, bool owns_rng = false){
-			zigg::Ziggurat::setSeed(static_cast<uint32_t>(s->initialState));
+			// Take the Ziggurat's seed FROM the PCG stream rather than from
+			// initialState. Using initialState made `state` irrelevant to the
+			// normals, so every call with the same seed object restarted the
+			// same normal stream (identical colRnorm columns, correlated
+			// Rnorm.mat / Rchisq draws in rmvt). Drawing here advances the
+			// shared state, so each reseed continues the stream instead.
+			zigg::Ziggurat::setSeed(internal::pcg32_next(*s));
 		}
 	};
 	
