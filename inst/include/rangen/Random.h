@@ -30,13 +30,30 @@ namespace rangen
 
 	// *Really* minimal PCG32 code / (c) 2014 M.E. O'Neill / pcg-random.org
 	// Licensed under Apache License 2.0 (NO WARRANTY, etc. see website)
+	inline constexpr uint64_t pcg32_multiplier = 6364136223846793005ULL;
+
 	struct pcg32_random_t
 	{
 		using type = uint64_t;
 		type initialState;
 		type state;
+
+		// Explicit state: no warm-up, so a recorded state can be restored exactly.
 		pcg32_random_t(type initialState, type state) : initialState(initialState), state(state) {}
-		pcg32_random_t(type initialState = get_cur_nano()) : initialState(initialState), state(initialState) {}
+
+		// Seeding from a single value runs PCG's standard warm-up
+		// (pcg32_srandom_r). Setting state = initialState instead left the
+		// first output a near-constant function of the seed: the generator
+		// computes ((state >> 18) ^ state) >> 27 and rotates by state >> 59,
+		// and for any state below 2^27 both collapse to zero. Every seed under
+		// ~134 million therefore produced the same first word, which is also
+		// the only word the Ziggurat is re-keyed from.
+		pcg32_random_t(type initialState = get_cur_nano()) : initialState(initialState), state(0)
+		{
+			state = state * pcg32_multiplier + (this->initialState | 1);
+			state += this->initialState;
+			state = state * pcg32_multiplier + (this->initialState | 1);
+		}
 	};
 
 	using Seed = pcg32_random_t;
