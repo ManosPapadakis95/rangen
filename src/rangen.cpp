@@ -1,5 +1,41 @@
 #include "rangen.h"
 #include <RcppArmadillo.h>
+#include <cmath>
+#include <stdexcept>
+#include <string>
+
+namespace
+{
+    // R has no 64-bit integer type, so seed values arrive as double. Converting
+    // a double to an integer type is undefined behaviour unless the truncated
+    // value fits in the target, so negatives, NaN (which NA_real_ is) and
+    // out-of-range values have to be rejected BEFORE the cast, not after.
+    rangen::Seed::type seed_from_double(double value, const char *what)
+    {
+        const std::string field(what);
+
+        if (!std::isfinite(value))
+        {
+            throw std::invalid_argument(field + " must be a finite number");
+        }
+        if (value < 0.0)
+        {
+            throw std::invalid_argument(field + " must not be negative");
+        }
+        // The cast is defined only while the truncated value fits in the
+        // target, i.e. below 2^64. Note this is deliberately the full 64-bit
+        // range and not 2^53: the default seed is nanoTime(), roughly 1.8e18
+        // today, so a 2^53 ceiling here would reject every call that relies on
+        // the default. Values above 2^53 are not exact in a double, which is a
+        // separate problem and not one this check should solve.
+        if (value >= 18446744073709551616.0)
+        {
+            throw std::invalid_argument(field + " must be below 2^64");
+        }
+
+        return static_cast<rangen::Seed::type>(value);
+    }
+}
 
 //[[Rcpp::export(name = "Runif", signature = {n, min = 0, max = 1, seed = new.seed()})]]
 Rcpp::NumericVector runif(size_t n, double min, double max, SEXP seed)
@@ -384,7 +420,7 @@ double nanoTime()
 
 // [[Rcpp::export(name = "new.seed", signature = {seed = nanoTime()})]]
 SEXP new_seed(double seed) {
-    auto s = Rcpp::XPtr<rangen::Seed>(new rangen::Seed(static_cast<size_t>(seed)), true);
+    auto s = Rcpp::XPtr<rangen::Seed>(new rangen::Seed(seed_from_double(seed, "seed")), true);
     s.attr("class") = "seed";
     return s;
 }
@@ -398,23 +434,21 @@ rangen::pcg32_random_t::type rangen_get_field_from_seed(SEXP seed, std::string n
     if (name == "initialState") {
         return s->initialState;
     }
-    Rcpp::stop(
-    "Invalid field name. Supported fields are: 'state' and 'initialState'."
-    );
-    return NA_REAL;
+    // Not Rcpp::stop, and no trailing return: NA_REAL is a NaN, so converting
+    // it to the uint64_t return type would be the same undefined behaviour
+    // this commit is removing elsewhere.
+    throw std::invalid_argument("Invalid field name. Supported fields are: 'state' and 'initialState'.");
 }
 
 // [[Rcpp::export(name = "`$<-.seed`")]]
 SEXP rangen_set_field_in_seed(SEXP seed, std::string name, double value) {
     Rcpp::XPtr<rangen::Seed> s(seed);
     if (name == "state") {
-        s->state = static_cast<rangen::pcg32_random_t::type>(value);
+        s->state = seed_from_double(value, "state");
     }else if (name == "initialState") {
-        s->initialState = static_cast<rangen::pcg32_random_t::type>(value);
+        s->initialState = seed_from_double(value, "initialState");
     }else {
-        Rcpp::stop(
-        "Invalid field name. Supported fields are: 'state' and 'initialState'."
-        );
+        throw std::invalid_argument("Invalid field name. Supported fields are: 'state' and 'initialState'.");
     }
     return s;
 }

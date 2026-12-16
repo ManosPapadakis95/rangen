@@ -149,6 +149,9 @@ The probability of success on each trial.
 }
 \item{seed}{
 For \code{new.seed}: a number used as the initial state of the generator.
+It must be finite, not negative and below \eqn{2^{64}}. Note that R's numeric
+type represents integers exactly only up to \eqn{2^{53}}, so larger values are
+rounded before they reach the generator.
 For all other functions: a seed object created by \code{new.seed}.
 To reproduce results, pass \code{new.seed(x)} with the same \code{x}.
 }
