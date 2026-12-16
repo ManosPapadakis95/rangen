@@ -709,18 +709,18 @@ BEGIN_RCPP
 END_RCPP
 }
 // new_seed
-SEXP new_seed(double seed);
+SEXP new_seed(SEXP seed);
 RcppExport SEXP _rangen_new_seed(SEXP seedSEXP) {
 BEGIN_RCPP
     Rcpp::RObject rcpp_result_gen;
     Rcpp::RNGScope rcpp_rngScope_gen;
-    Rcpp::traits::input_parameter< double >::type seed(seedSEXP);
+    Rcpp::traits::input_parameter< SEXP >::type seed(seedSEXP);
     rcpp_result_gen = Rcpp::wrap(new_seed(seed));
     return rcpp_result_gen;
 END_RCPP
 }
 // rangen_get_field_from_seed
-rangen::pcg32_random_t::type rangen_get_field_from_seed(SEXP seed, std::string name);
+std::string rangen_get_field_from_seed(SEXP seed, std::string name);
 RcppExport SEXP _rangen_rangen_get_field_from_seed(SEXP seedSEXP, SEXP nameSEXP) {
 BEGIN_RCPP
     Rcpp::RObject rcpp_result_gen;
@@ -732,14 +732,14 @@ BEGIN_RCPP
 END_RCPP
 }
 // rangen_set_field_in_seed
-SEXP rangen_set_field_in_seed(SEXP seed, std::string name, double value);
+SEXP rangen_set_field_in_seed(SEXP seed, std::string name, SEXP value);
 RcppExport SEXP _rangen_rangen_set_field_in_seed(SEXP seedSEXP, SEXP nameSEXP, SEXP valueSEXP) {
 BEGIN_RCPP
     Rcpp::RObject rcpp_result_gen;
     Rcpp::RNGScope rcpp_rngScope_gen;
     Rcpp::traits::input_parameter< SEXP >::type seed(seedSEXP);
     Rcpp::traits::input_parameter< std::string >::type name(nameSEXP);
-    Rcpp::traits::input_parameter< double >::type value(valueSEXP);
+    Rcpp::traits::input_parameter< SEXP >::type value(valueSEXP);
     rcpp_result_gen = Rcpp::wrap(rangen_set_field_in_seed(seed, name, value));
     return rcpp_result_gen;
 END_RCPP

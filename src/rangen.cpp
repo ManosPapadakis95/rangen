@@ -3,6 +3,8 @@
 #include <cmath>
 #include <stdexcept>
 #include <string>
+#include <sstream>
+#include <iomanip>
 
 namespace
 {
@@ -34,6 +36,77 @@ namespace
         }
 
         return static_cast<rangen::Seed::type>(value);
+    }
+
+    // A seed field is a full-width 64-bit value -- `state` especially, since the
+    // LCG drives it across the whole range -- and a double carries only 53 bits
+    // of mantissa. Hex text is therefore the only exact way to move these
+    // values across the R boundary. This is a transport format only: both
+    // fields stay uint64_t in rangen::Seed, and no draw passes through here.
+    std::string seed_to_hex(rangen::Seed::type value)
+    {
+        std::ostringstream os;
+        os << "0x" << std::hex << std::setw(16) << std::setfill('0') << value;
+        return os.str();
+    }
+
+    rangen::Seed::type seed_from_hex(const std::string &text, const std::string &field)
+    {
+        const std::string bad = field + " is not a valid hexadecimal seed: " + text;
+
+        // stoull would happily wrap a negative value around 2^64.
+        if (text.empty() || text.find('-') != std::string::npos)
+        {
+            throw std::invalid_argument(bad);
+        }
+
+        std::size_t used = 0;
+        rangen::Seed::type out = 0;
+        try
+        {
+            out = std::stoull(text, &used, 16); // base 16 accepts an optional 0x prefix
+        }
+        catch (const std::exception &)
+        {
+            throw std::invalid_argument(bad); // not a number, or above 2^64
+        }
+        if (used != text.size())
+        {
+            throw std::invalid_argument(bad); // trailing characters
+        }
+
+        return out;
+    }
+
+    // Accepts either the hex text that `$` hands back, or a plain number for
+    // convenience. Numbers keep the 2^53 ceiling, since that is the point past
+    // which R cannot represent them exactly anyway.
+    rangen::Seed::type seed_from_sexp(SEXP value, const char *what)
+    {
+        const std::string field(what);
+
+        if (Rf_length(value) != 1)
+        {
+            throw std::invalid_argument(field + " must be a single value");
+        }
+        if (TYPEOF(value) == STRSXP)
+        {
+            return seed_from_hex(Rcpp::as<std::string>(value), field);
+        }
+
+        const double number = Rcpp::as<double>(value);
+
+        // Tighter than seed_from_double's 2^64: above 2^53 a double cannot hold
+        // consecutive integers, so a number given here would silently become a
+        // different seed. Hex has no such limit and is what `$` hands back, so
+        // there is now an exact route for large values. Only this path is
+        // restricted -- the default seed no longer travels through a double.
+        if (number > 9007199254740992.0)
+        {
+            throw std::invalid_argument(field + " must be at most 2^53 (9007199254740992) when given as a number; pass a hexadecimal string for larger values");
+        }
+
+        return seed_from_double(number, what);
     }
 }
 
@@ -418,35 +491,40 @@ double nanoTime()
     return rangen::get_cur_nano();
 }
 
-// [[Rcpp::export(name = "new.seed", signature = {seed = nanoTime()})]]
-SEXP new_seed(double seed) {
-    auto s = Rcpp::XPtr<rangen::Seed>(new rangen::Seed(seed_from_double(seed, "seed")), true);
+// [[Rcpp::export(name = "new.seed", signature = {seed = NULL})]]
+SEXP new_seed(SEXP seed) {
+    // NULL means "seed from the clock", taken here rather than through R's
+    // nanoTime(): at the current epoch the gap between adjacent doubles is 256,
+    // so routing nanoseconds through R discards the low 8 bits -- precisely the
+    // jitter that makes two successive default seeds differ.
+    const rangen::Seed::type value = (seed == R_NilValue)
+        ? rangen::get_cur_nano()
+        : seed_from_sexp(seed, "seed");
+
+    auto s = Rcpp::XPtr<rangen::Seed>(new rangen::Seed(value), true);
     s.attr("class") = "seed";
     return s;
 }
 
 // [[Rcpp::export(name = "`$.seed`")]]
-rangen::pcg32_random_t::type rangen_get_field_from_seed(SEXP seed, std::string name) {
+std::string rangen_get_field_from_seed(SEXP seed, std::string name) {
     Rcpp::XPtr<rangen::Seed> s(seed);
     if (name == "state") {
-        return s->state;
+        return seed_to_hex(s->state);
     }
     if (name == "initialState") {
-        return s->initialState;
+        return seed_to_hex(s->initialState);
     }
-    // Not Rcpp::stop, and no trailing return: NA_REAL is a NaN, so converting
-    // it to the uint64_t return type would be the same undefined behaviour
-    // this commit is removing elsewhere.
     throw std::invalid_argument("Invalid field name. Supported fields are: 'state' and 'initialState'.");
 }
 
 // [[Rcpp::export(name = "`$<-.seed`")]]
-SEXP rangen_set_field_in_seed(SEXP seed, std::string name, double value) {
+SEXP rangen_set_field_in_seed(SEXP seed, std::string name, SEXP value) {
     Rcpp::XPtr<rangen::Seed> s(seed);
     if (name == "state") {
-        s->state = seed_from_double(value, "state");
+        s->state = seed_from_sexp(value, "state");
     }else if (name == "initialState") {
-        s->initialState = seed_from_double(value, "initialState");
+        s->initialState = seed_from_sexp(value, "initialState");
     }else {
         throw std::invalid_argument("Invalid field name. Supported fields are: 'state' and 'initialState'.");
     }

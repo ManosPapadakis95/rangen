@@ -101,7 +101,7 @@ colRarcsine(nrow, ncol, min = rep_len(0, ncol), max = rep_len(1, ncol),
   seed = new.seed())
 colRnorm(nrow, ncol, mean = rep_len(0, ncol), sd = rep_len(1, ncol),
   seed = new.seed())
-new.seed(seed = nanoTime())
+new.seed(seed = NULL)
 }
 
 \arguments{
@@ -148,10 +148,11 @@ The non-centrality parameter.
 The probability of success on each trial.
 }
 \item{seed}{
-For \code{new.seed}: a number used as the initial state of the generator.
-It must be finite, not negative and below \eqn{2^{64}}. Note that R's numeric
-type represents integers exactly only up to \eqn{2^{53}}, so larger values are
-rounded before they reach the generator.
+For \code{new.seed}: the initial state of the generator, either a number or a
+hexadecimal string such as \code{"0x00000000000004d2"}. A number must be
+finite, not negative and at most \eqn{2^{53}} (9007199254740992), the largest
+integer R's numeric type represents exactly; a hexadecimal string carries the
+full 64 bits. The default, \code{NULL}, seeds from the system clock.
 For all other functions: a seed object created by \code{new.seed}.
 To reproduce results, pass \code{new.seed(x)} with the same \code{x}.
 }
@@ -200,7 +201,11 @@ Vector of standard deviations.
 
 \item \code{new.seed}: creates and returns a seed object of class \code{"seed"} that holds
 the generator state. Its fields \code{initialState} and \code{state} can be read and
-set with \code{$}. Seeding is not supported by the parallel versions of column and row sampling.
+set with \code{$}. Both are 64-bit values, which R's numeric type cannot hold exactly,
+so \code{$} returns them as hexadecimal strings; \code{$<-} accepts either such a string
+or a number up to \eqn{2^{53}}. This makes a state exact to record and restore:
+\code{s2 <- new.seed(); s2$state <- s1$state} continues \code{s1}'s stream.
+Seeding is not supported by the parallel versions of column and row sampling.
 }
 }
 

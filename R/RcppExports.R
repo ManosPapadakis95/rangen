@@ -193,7 +193,7 @@ nanoTime <- function() {
     .Call(`_rangen_nanoTime`)
 }
 
-new.seed <- function(seed = nanoTime()) {
+new.seed <- function(seed = NULL) {
     .Call(`_rangen_new_seed`, seed)
 }
 
