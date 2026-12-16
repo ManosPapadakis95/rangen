@@ -5,7 +5,10 @@
 Rcpp::NumericVector runif(size_t n, double min, double max, SEXP seed)
 {
     Rcpp::XPtr<rangen::Seed> rng(seed);
-    return rangen::runif<Rcpp::NumericVector>(n, min, max, rng.get());
+    // The fourth parameter of rangen::runif is 'thread_safe', not 'seed'.
+    // Passing rng.get() here converted the pointer to true and left seed null,
+    // so Runif ignored its seed entirely and drew from a clock-based one.
+    return rangen::runif<Rcpp::NumericVector>(n, min, max, true, rng.get());
 }
 
 //[[Rcpp::export(name = "Rbeta", signature = {n, alpha, beta, seed = new.seed()})]]

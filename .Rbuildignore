@@ -2,3 +2,4 @@
 ^\.Rproj\.user$
 ^.vscode
 ^src\test_zigg.cpp
+^notes$
