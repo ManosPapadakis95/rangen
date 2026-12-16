@@ -20,7 +20,8 @@ The sample size, a numerical value.
 The covariance matrix in \eqn{R^d}.
 }
 \item{seed}{
-If you want the same to be generated again use a seed for the generator, an integer number.
+A seed object created by \code{\link{new.seed}}. To reproduce results, pass
+\code{new.seed(x)} with the same \code{x}.
 }
 }
 
@@ -48,7 +49,7 @@ R implementation and documentation: Michail Tsagris <mtsagris@uoc.gr>
 %}
 
 \seealso{
-\code{\link{acg.mle}, \link{rmvnorm}, \link{rmvlaplace}, \link{rmvt}
+\code{\link{rmvnorm}, \link{rmvlaplace}, \link{rmvt}
 }
 }
 
