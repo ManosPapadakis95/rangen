@@ -26,7 +26,8 @@ The mean vector.
 A \eqn{d \times d} covariance matrix with determinant 1. 
 }
 \item{seed}{
-If you want the same to be generated again use a seed for the generator, an integer number.
+A seed object created by \code{\link{new.seed}}. To reproduce results, pass
+\code{new.seed(x)} with the same \code{x}.
 }
 }
 

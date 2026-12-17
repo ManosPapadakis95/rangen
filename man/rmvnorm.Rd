@@ -28,7 +28,8 @@ The covariance matrix in \eqn{R^d}.
 The degrees of freedom.
 }
 \item{seed}{
-If you want the same to be generated again use a seed for the generator, an integer number.
+A seed object created by \code{\link{new.seed}}. To reproduce results, pass
+\code{new.seed(x)} with the same \code{x}.
 }
 }
 

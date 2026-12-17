@@ -38,7 +38,7 @@ Do you want to do it in parallel, for column - row major, in C++? TRUE or FALSE.
 }
 \item{cores}{
 Number of cores to use for parallelism. Valid only when argument parallel is set to TRUE. 
-Default value is 0, which uses the OpenMP default number of threads..
+Default value is 0, which uses the OpenMP default number of threads.
 }
 \item{seed}{
 A seed object created by \code{\link{new.seed}}. To reproduce results, pass

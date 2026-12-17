@@ -42,6 +42,7 @@
 \alias{colRarcsine}
 \alias{colRnorm}
 \alias{new.seed}
+\alias{print.seed}
 \title{
 Random values simulation from various distributions
 }
@@ -102,6 +103,7 @@ colRarcsine(nrow, ncol, min = rep_len(0, ncol), max = rep_len(1, ncol),
 colRnorm(nrow, ncol, mean = rep_len(0, ncol), sd = rep_len(1, ncol),
   seed = new.seed())
 new.seed(seed = NULL)
+\method{print}{seed}(x, \dots)
 }
 
 \arguments{
@@ -169,6 +171,12 @@ Vector of means.
 \item{sd}{
 Vector of standard deviations.
 }
+\item{x}{
+\code{print.seed} only: a seed object, as returned by \code{new.seed}.
+}
+\item{\dots}{
+\code{print.seed} only: further arguments, ignored.
+}
 }
 
 \details{
@@ -185,7 +193,7 @@ Vector of standard deviations.
 
 \item \code{Rcauchy, Rcauchy.mat, colRcauchy}: generates random values from the Cauchy distribution with specified \code{location} and \code{scale} parameters. The type used for this is \eqn{\text{location} + \text{scale} \cdot \tan(\pi \cdot (U - 0.5))}, where \code{U} is a uniform random variable.
 
-\item \code{Rt, Rt.mat, colRt}: generates random values from the t-distribution with specified \code{df} degrees of freedom and an optional non-centrality parameter \code{ncp}. The type used is \eqn{\frac{Z}{\sqrt{\frac{Y}{df}}}}, where \code{Z} is a standard normal random variable and \code{Y} is a chi-squared random variable. If \code{ncp} is provided, the type used is \eqn{\frac{Z + ncp}{\sqrt{\frac{Y}{df}}}}.
+\item \code{Rt, Rt.mat, colRt}: generates random values from the t-distribution with specified \code{df} degrees of freedom and non-centrality parameter \code{ncp}. Both are required; use \code{ncp = 0} for the central t-distribution. The type used is \eqn{\frac{Z + ncp}{\sqrt{\frac{Y}{df}}}}, where \code{Z} is a standard normal random variable and \code{Y} is a chi-squared random variable.
 
 \item \code{Rgeom, Rgeom.mat, colRgeom}: generates random values from the geometric distribution with the specified probability \code{prob}. The type used is \eqn{\left\lfloor \frac{\log(U)}{\log(1 - prob)} \right\rfloor}, where \code{U} is a uniform random variable.
 
@@ -206,6 +214,8 @@ so \code{$} returns them as hexadecimal strings; \code{$<-} accepts either such 
 or a number up to \eqn{2^{53}}. This makes a state exact to record and restore:
 \code{s2 <- new.seed(); s2$state <- s1$state} continues \code{s1}'s stream.
 Seeding is not supported by the parallel versions of column and row sampling.
+
+\item \code{print.seed}: the \code{print} method for seed objects; shows both fields.
 }
 }
 
