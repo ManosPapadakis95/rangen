@@ -426,7 +426,7 @@ namespace rangen
 
 		inline double operator()() const
 		{
-			return location + scale * std::tan(PI * sunif() - 0.5);
+			return location + scale * std::tan(PI * (sunif() - 0.5));
 		}
 	};
 
