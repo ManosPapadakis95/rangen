@@ -552,6 +552,13 @@ namespace rangen
     {
         Ret res = internal::getMatrix<Ret>(nrow, ncol);
 
+		// One Seed per column. Sharing the parent across threads was an
+		// unsynchronised read-modify-write on Seed::state: threads read the
+		// same state and returned the same value, so a parallel draw came out
+		// both non-reproducible and riddled with duplicates. Used in the
+		// sequential path too, so `parallel` changes only the speed.
+		std::vector<Seed> seeds = internal::derive_seeds(ncol, seed);
+
 		if(parallel){
 			if constexpr (internal::is_rcpp_mat<Ret>)
 			{
@@ -560,11 +567,11 @@ namespace rangen
 			internal::parallel_for(ncol, cores, [&](size_t i) {
 				if constexpr (internal::is_arma_mat<Ret>)
 				{
-					res.col(i) = internal::colRng_helper<arma::Col<typename Ret::value_type>>(nrow, rngF, seed, internal::getArg(args, i)...);
+					res.col(i) = internal::colRng_helper<arma::Col<typename Ret::value_type>>(nrow, rngF, &seeds[i], internal::getArg(args, i)...);
 				}
 				else if constexpr (!internal::is_arma_mat<Ret> && !internal::is_rcpp_mat<Ret>)
 				{
-					res.column(i) = internal::colRng_helper<typename Ret::col_type>(nrow, rngF, seed, internal::getArg(args, i)...);
+					res.column(i) = internal::colRng_helper<typename Ret::col_type>(nrow, rngF, &seeds[i], internal::getArg(args, i)...);
 				}
 			});
 		}
@@ -574,15 +581,15 @@ namespace rangen
 			{
 				if constexpr (internal::is_arma_mat<Ret>)
 				{
-					res.col(i) = internal::colRng_helper<arma::Col<typename Ret::value_type>>(nrow, rngF, seed, internal::getArg(args, i)...);
+					res.col(i) = internal::colRng_helper<arma::Col<typename Ret::value_type>>(nrow, rngF, &seeds[i], internal::getArg(args, i)...);
 				}
 				else if constexpr (internal::is_rcpp_mat<Ret>)
 				{
-					res.column(i) = internal::colRng_helper<typename internal::col<Ret>::type>(nrow, rngF, seed, internal::getArg(args, i)...);
+					res.column(i) = internal::colRng_helper<typename internal::col<Ret>::type>(nrow, rngF, &seeds[i], internal::getArg(args, i)...);
 				}
 				else if constexpr (!internal::is_arma_mat<Ret> && !internal::is_rcpp_mat<Ret>)
 				{
-					res.column(i) = internal::colRng_helper<typename Ret::col_type>(nrow, rngF, seed, internal::getArg(args, i)...);
+					res.column(i) = internal::colRng_helper<typename Ret::col_type>(nrow, rngF, &seeds[i], internal::getArg(args, i)...);
 				}
 			}
 		}

@@ -77,6 +77,36 @@ namespace rangen
 			return (xorshifted >> rot) | (xorshifted << ((-rot) & 31));
 		}
 
+		// Mixing function used to derive independent child seeds from one
+		// parent value. Plain arithmetic on the parent (base + i) will not do:
+		// initialState is the LCG's increment, so neighbouring values select
+		// closely related streams.
+		inline uint64_t splitmix64(uint64_t x)
+		{
+			x += 0x9E3779B97F4A7C15ULL;
+			x = (x ^ (x >> 30)) * 0xBF58476D1CE4E5B9ULL;
+			x = (x ^ (x >> 27)) * 0x94D049BB133111EBULL;
+			return x ^ (x >> 31);
+		}
+
+		// One independent Seed per column, derived from the parent. Drawing the
+		// base from the parent advances it, so repeated calls with the same seed
+		// object do not repeat themselves. Column i depends only on (base, i),
+		// never on scheduling, so the result is identical for any thread count
+		// and for parallel = false.
+		inline std::vector<Seed> derive_seeds(size_t n, Seed *parent)
+		{
+			const uint64_t base = parent ? (static_cast<uint64_t>(pcg32_next(*parent)) ^ (parent->state << 32)) : get_cur_nano();
+
+			std::vector<Seed> seeds;
+			seeds.reserve(n);
+			for (size_t i = 0; i < n; ++i)
+			{
+				seeds.emplace_back(splitmix64(base + splitmix64(i)));
+			}
+			return seeds;
+		}
+
 		class Integer_Core
 		{
 		public:
