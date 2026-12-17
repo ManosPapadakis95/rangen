@@ -745,14 +745,15 @@ BEGIN_RCPP
 END_RCPP
 }
 // rbing
-NumericMatrix rbing(size_t n, NumericVector Lam);
-RcppExport SEXP _rangen_rbing(SEXP nSEXP, SEXP LamSEXP) {
+NumericMatrix rbing(size_t n, NumericVector Lam, SEXP seed);
+RcppExport SEXP _rangen_rbing(SEXP nSEXP, SEXP LamSEXP, SEXP seedSEXP) {
 BEGIN_RCPP
     Rcpp::RObject rcpp_result_gen;
     Rcpp::RNGScope rcpp_rngScope_gen;
     Rcpp::traits::input_parameter< size_t >::type n(nSEXP);
     Rcpp::traits::input_parameter< NumericVector >::type Lam(LamSEXP);
-    rcpp_result_gen = Rcpp::wrap(rbing(n, Lam));
+    Rcpp::traits::input_parameter< SEXP >::type seed(seedSEXP);
+    rcpp_result_gen = Rcpp::wrap(rbing(n, Lam, seed));
     return rcpp_result_gen;
 END_RCPP
 }
@@ -809,7 +810,7 @@ static const R_CallMethodDef CallEntries[] = {
     {"_rangen_new_seed", (DL_FUNC) &_rangen_new_seed, 1},
     {"_rangen_rangen_get_field_from_seed", (DL_FUNC) &_rangen_rangen_get_field_from_seed, 2},
     {"_rangen_rangen_set_field_in_seed", (DL_FUNC) &_rangen_rangen_set_field_in_seed, 3},
-    {"_rangen_rbing", (DL_FUNC) &_rangen_rbing, 2},
+    {"_rangen_rbing", (DL_FUNC) &_rangen_rbing, 3},
     {NULL, NULL, 0}
 };
 

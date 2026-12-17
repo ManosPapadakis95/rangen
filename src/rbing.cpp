@@ -10,11 +10,12 @@ using namespace arma;
 
 using std::sort;
 
-//[[Rcpp::export]]
-NumericMatrix rbing(size_t n, NumericVector Lam, Seed *seed = nullptr) {
+//[[Rcpp::export(signature = {n, Lam, seed = new.seed()})]]
+NumericMatrix rbing(size_t n, NumericVector Lam, SEXP seed) {
 
-  rangen::norm.setSeed(seed);
-  rangen::sunif.setSeed(seed);
+  Rcpp::XPtr<rangen::Seed> rng(seed);
+  rangen::norm.setSeed(rng.get());
+  rangen::sunif.setSeed(rng.get());
 
   // lam are the q - 1 non zero eigenvalues
   NumericVector llam_full=clone(Lam);

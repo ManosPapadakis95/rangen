@@ -8,7 +8,7 @@ Simulation of random values from a Bingham distribution with any symmetric matri
 }
 
 \usage{
-rbingham(n, A)
+rbingham(n, A, seed = rangen::new.seed())
 }
 
 \arguments{
@@ -16,7 +16,11 @@ rbingham(n, A)
 Sample size.
 }
 \item{A}{
-A symmetric matrix. 
+A symmetric matrix.
+}
+\item{seed}{
+A seed object created by \code{\link{new.seed}}. To reproduce results, pass
+\code{new.seed(x)} with the same \code{x}.
 }
 }
 

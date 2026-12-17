@@ -205,7 +205,7 @@ new.seed <- function(seed = NULL) {
     .Call(`_rangen_rangen_set_field_in_seed`, seed, name, value)
 }
 
-rbing <- function(n, Lam) {
-    .Call(`_rangen_rbing`, n, Lam)
+rbing <- function(n, Lam, seed = new.seed()) {
+    .Call(`_rangen_rbing`, n, Lam, seed)
 }
 
