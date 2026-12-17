@@ -527,7 +527,8 @@ namespace rangen
 		// same state and returned the same value, so a parallel draw came out
 		// both non-reproducible and riddled with duplicates. Used in the
 		// sequential path too, so `parallel` changes only the speed.
-		std::vector<Seed> seeds = internal::derive_seeds(ncol, seed);
+		// Seed() when the caller gave none: a temporary, time-seeded parent.
+		std::vector<Seed> seeds = seed ? seed->derive(ncol) : Seed().derive(ncol);
 
 		if(parallel){
 			if constexpr (internal::is_rcpp_mat<Ret>)

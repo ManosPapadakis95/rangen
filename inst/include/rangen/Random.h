@@ -28,6 +28,22 @@ namespace rangen
 		return std::chrono::duration_cast<std::chrono::nanoseconds>(std::chrono::system_clock::now().time_since_epoch()).count();
 	}
 
+	namespace internal
+	{
+		// Generic 64-bit mixer, used to spread one seed value into many. Kept a
+		// free function and not a member of Seed: it knows nothing about PCG or
+		// about a seed, it just scrambles a uint64_t. Declared before Seed
+		// because a member function body cannot see namespace-scope names
+		// declared after its class.
+		inline uint64_t splitmix64(uint64_t x)
+		{
+			x += 0x9E3779B97F4A7C15ULL;
+			x = (x ^ (x >> 30)) * 0xBF58476D1CE4E5B9ULL;
+			x = (x ^ (x >> 27)) * 0x94D049BB133111EBULL;
+			return x ^ (x >> 31);
+		}
+	}
+
 	// *Really* minimal PCG32 code / (c) 2014 M.E. O'Neill / pcg-random.org
 	// Licensed under Apache License 2.0 (NO WARRANTY, etc. see website)
 	struct pcg32_random_t
@@ -37,6 +53,39 @@ namespace rangen
 		type state;
 		pcg32_random_t(type initialState, type state) : initialState(initialState), state(state) {}
 		pcg32_random_t(type initialState = get_cur_nano()) : initialState(initialState), state(initialState) {}
+
+		// One PCG32 step: advances the state and returns the output word.
+		// A member because two unrelated consumers need it -- Integer_Core, and
+		// Norm, which derives from zigg::Ziggurat rather than from
+		// Integer_Core -- so the operation belongs to the state itself instead
+		// of to either of them.
+		uint32_t next()
+		{
+			const type oldstate = state;
+			// Advance internal state
+			state = oldstate * 6364136223846793005ULL + (initialState | 1);
+			// Calculate output function (XSH RR), uses old state for max ILP
+			const uint32_t xorshifted = ((oldstate >> 18u) ^ oldstate) >> 27u;
+			const uint32_t rot = oldstate >> 59u;
+			return (xorshifted >> rot) | (xorshifted << ((-rot) & 31));
+		}
+
+		// One independent child Seed per parallel worker. Consumes a draw, so
+		// repeated calls on the same object do not repeat themselves. Child i
+		// depends only on that draw and on i, never on scheduling, so the
+		// result is the same for any thread count and for parallel = false.
+		std::vector<pcg32_random_t> derive(size_t n)
+		{
+			const uint64_t base = static_cast<uint64_t>(next()) ^ (state << 32);
+
+			std::vector<pcg32_random_t> out;
+			out.reserve(n);
+			for (size_t i = 0; i < n; ++i)
+			{
+				out.emplace_back(internal::splitmix64(base + internal::splitmix64(i)));
+			}
+			return out;
+		}
 	};
 
 	using Seed = pcg32_random_t;
@@ -44,51 +93,6 @@ namespace rangen
 
 	namespace internal
 	{
-
-		// One PCG32 step: advances the state and returns the output word.
-		// A free function so that generators which do not derive from
-		// Integer_Core -- Norm, which derives from zigg::Ziggurat -- can still
-		// draw from the same stream.
-		inline uint32_t pcg32_next(Seed &s)
-		{
-			Seed::type oldstate = s.state;
-			// Advance internal state
-			s.state = oldstate * 6364136223846793005ULL + (s.initialState | 1);
-			// Calculate output function (XSH RR), uses old state for max ILP
-			uint32_t xorshifted = ((oldstate >> 18u) ^ oldstate) >> 27u;
-			uint32_t rot = oldstate >> 59u;
-			return (xorshifted >> rot) | (xorshifted << ((-rot) & 31));
-		}
-
-		// Mixing function used to derive independent child seeds from one
-		// parent value. Plain arithmetic on the parent (base + i) will not do:
-		// initialState is the LCG's increment, so neighbouring values select
-		// closely related streams.
-		inline uint64_t splitmix64(uint64_t x)
-		{
-			x += 0x9E3779B97F4A7C15ULL;
-			x = (x ^ (x >> 30)) * 0xBF58476D1CE4E5B9ULL;
-			x = (x ^ (x >> 27)) * 0x94D049BB133111EBULL;
-			return x ^ (x >> 31);
-		}
-
-		// One independent Seed per column, derived from the parent. Drawing the
-		// base from the parent advances it, so repeated calls with the same seed
-		// object do not repeat themselves. Column i depends only on (base, i),
-		// never on scheduling, so the result is identical for any thread count
-		// and for parallel = false.
-		inline std::vector<Seed> derive_seeds(size_t n, Seed *parent)
-		{
-			const uint64_t base = parent ? (static_cast<uint64_t>(pcg32_next(*parent)) ^ (parent->state << 32)) : get_cur_nano();
-
-			std::vector<Seed> seeds;
-			seeds.reserve(n);
-			for (size_t i = 0; i < n; ++i)
-			{
-				seeds.emplace_back(splitmix64(base + splitmix64(i)));
-			}
-			return seeds;
-		}
 
 		class Integer_Core
 		{
@@ -124,7 +128,7 @@ namespace rangen
 			result_type pcg32_random_r() const
 			{
 				if(rng){
-					return pcg32_next(*rng);
+					return rng->next();
 				}
 				throw std::logic_error("Random number generator not initialized. Please set the seed before generating random numbers.");
 			}
@@ -154,7 +158,7 @@ namespace rangen
 			// same normal stream (identical colRnorm columns, correlated
 			// Rnorm.mat / Rchisq draws in rmvt). Drawing here advances the
 			// shared state, so each reseed continues the stream instead.
-			zigg::Ziggurat::setSeed(internal::pcg32_next(*s));
+			zigg::Ziggurat::setSeed(s->next());
 		}
 	};
 	
