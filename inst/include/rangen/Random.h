@@ -223,7 +223,13 @@ namespace rangen
 
 		inline double operator()() const
 		{
-			return min + (this->pcg32_random_r() * (max - min) / internal::Integer_Core::max());
+			// Bin midpoints, so the result stays in the OPEN interval. Dividing
+			// the raw draw by UINT32_MAX hits both endpoints exactly, and the
+			// inverse-CDF transforms built on this are undefined at 0 and 1.
+			// Still 2^32 equally spaced values, symmetric about the midpoint;
+			// (raw + 0.5) needs 33 bits and 2^-32 is a power of two, so both
+			// steps are exact in double.
+			return min + (max - min) * ((static_cast<double>(this->pcg32_random_r()) + 0.5) * 0x1p-32);
 		}
 	};
 
