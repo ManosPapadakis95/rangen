@@ -960,6 +960,14 @@ namespace rangen
 	template <class Ret, class T>
 	Ret rdiri(size_t n, T a, T b, Seed *seed = nullptr){
 		typename internal::col<Ret>::type s_res = internal::getVector<typename internal::col<Ret>::type>(n);
+		// getVector() does not initialise Armadillo storage (arma::fill::none),
+		// so the running row sums must be zeroed before anything accumulates
+		// into them. Subscripting works for every supported vector type.
+		for (size_t j = 0; j < n; ++j)
+		{
+			s_res[j] = 0.0;
+		}
+
 		Ret res = colRng<Ret>(n, internal::size(a), [&](size_t nc, double shape, double rate, Seed *s){
 			typename internal::col<Ret>::type r = rangen::rgamma<typename internal::col<Ret>::type>(nc, shape, rate, s);
 			if constexpr (internal::is_arma_mat<Ret>)
@@ -985,9 +993,16 @@ namespace rangen
 		}
 		else if constexpr (!internal::is_arma_mat<Ret> && !internal::is_rcpp_mat<Ret>)
 		{
-			for (size_t i = 0; i < internal::ncol<Ret>(res); ++i)
+			// Each ROW must be divided by its own sum. Column-major linear
+			// indexing, as internal::generate already assumes for matrices:
+			// res[i * n + j] is row j of column i.
+			const size_t nc = internal::ncol<Ret>(res);
+			for (size_t i = 0; i < nc; ++i)
 			{
-				res.column(i) /= s_res[i];
+				for (size_t j = 0; j < n; ++j)
+				{
+					res[i * n + j] /= s_res[j];
+				}
 			}
 		}
 
