@@ -95,18 +95,17 @@ namespace rangen
 
 	
 
+	// Standard normal only. Holding mean/sd here made them shared state: the
+	// Gamma family (and so Beta, Exp, Chisq, StudentT) draws from the global
+	// `norm` and requires N(0, 1), so a leftover mean/sd from a previous
+	// Rnorm call silently corrupted those distributions. Callers that want
+	// N(mean, sd) scale the draw themselves.
 	class Norm : public zigg::Ziggurat {
-		double mean, sd;
 		public:
-		Norm(double mean = 0, double sd = 1) : mean(mean), sd(sd) {}
+		Norm() = default;
 
-		void set(double mean = 0, double sd = 1) {
-			this->mean = mean;
-			this->sd = sd;
-		}
-		
 		inline double operator()(){
-			return mean + sd * zigg::Ziggurat::rnorm();
+			return zigg::Ziggurat::rnorm();
 		}
 		
 		inline void setSeed(Seed *s, bool owns_rng = false){

@@ -30,8 +30,7 @@ NumericMatrix rbing(size_t n, NumericVector Lam, SEXP seed) {
   double lratio;
   for (size_t i=0;i < n;) {
     for(size_t j=0;j<qa;++j){
-      rangen::norm.set(0,SigACG[j]);
-      yp[j]=rangen::norm();
+      yp[j]=SigACG[j]*rangen::norm(); // N(0, SigACG[j]) == SigACG[j] * N(0, 1)
     }
     y = yp / sqrt( sum(square(yp)) );
     y2 = square(y);

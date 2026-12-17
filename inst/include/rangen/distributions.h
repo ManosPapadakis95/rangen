@@ -761,9 +761,10 @@ namespace rangen
 		template <class T>
 		void rnorm(T &x, double mean = 0.0, double sd = 1.0, Seed *seed = nullptr)
 		{
-			norm.set(mean, sd);
 			if(seed) norm.setSeed(seed);
-			return internal::generate<T>(x, norm);
+			// Scale here instead of storing mean/sd on the shared global `norm`.
+			auto rng = [mean, sd]() { return mean + sd * norm(); };
+			return internal::generate<T>(x, rng);
 		}
 	}
 
@@ -860,9 +861,10 @@ namespace rangen
 	template <class T>
 	T rnorm(size_t n, double mean = 0.0, double sd = 1.0, Seed *seed = nullptr)
 	{
-		norm.set(mean, sd);
 		if(seed) norm.setSeed(seed);
-		return internal::generate<T>(n, norm);
+		// Scale here instead of storing mean/sd on the shared global `norm`.
+		auto rng = [mean, sd]() { return mean + sd * norm(); };
+		return internal::generate<T>(n, rng);
 	}
 
 	template <class T>
@@ -948,9 +950,10 @@ namespace rangen
 	template <class T>
 	T rnorm_mat(size_t nrow, size_t ncol, double mean = 0.0, double sd = 1.0, Seed *seed = nullptr)
 	{
-		norm.set(mean, sd);
 		if(seed) norm.setSeed(seed);
-		return internal::generate<T>(nrow, ncol, norm);
+		// Scale here instead of storing mean/sd on the shared global `norm`.
+		auto rng = [mean, sd]() { return mean + sd * norm(); };
+		return internal::generate<T>(nrow, ncol, rng);
 	}
 
 	
