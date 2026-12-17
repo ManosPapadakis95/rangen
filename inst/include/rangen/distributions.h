@@ -3,6 +3,7 @@
 #include <stdexcept>
 #include <exception>
 #include <atomic>
+#include <unordered_set>
 #include "Random.h"
 #include "assertions.hpp"
 #include "distributions_extensions.h"
@@ -374,6 +375,12 @@ namespace rangen
 #endif
 	}
 
+	// Population size above which sampling without replacement switches from a
+	// shuffled index buffer to rejection sampling with a hash set. Mirrors the
+	// default of R's sample.int(useHash = n > 1e7 && !replace && size <= n/2):
+	// below this the buffer is only a few MB and shuffling is faster.
+	inline constexpr size_t hash_sample_min_n = 10000000;
+
 		template <class Ret, class T = Ret>
 	Ret sample(T x, size_t size, const bool replace = false, const bool thread_safe = false, Seed *seed = nullptr)
 	{
@@ -420,25 +427,41 @@ namespace rangen
 				}
 			}
 		}
+		else if (n > hash_sample_min_n && size <= n / 2)
+		{
+			// Rejection sampling: draw uniformly and skip indices already used.
+			// O(size) memory instead of O(n), and the expected number of draws
+			// is sum_{i<size} n/(n-i), which is at most 2*size while
+			// size <= n/2. Drawing sequentially and skipping repeats leaves
+			// every ordered tuple of distinct values equally likely, so the
+			// ordering matches sample() without needing a shuffle afterwards.
+			uniform<integer, true> rng(0, n - 1);
+			internal::set_seed(seed, rng);
+			std::unordered_set<size_t> taken;
+			taken.reserve(size);
+			for (size_t i = 0; i < size; ++i)
+			{
+				size_t idx;
+				do
+				{
+					idx = static_cast<size_t>(rng());
+				} while (!taken.insert(idx).second);
+				res[i] = x[idx];
+			}
+		}
 		else
 		{
-			if (thread_safe)
+			// Partial Fisher-Yates over an index buffer. Always a local
+			// generator, never the global irng: that one kept its buffer for
+			// the life of the session, and vector::resize() to a smaller size
+			// does not release capacity, so a single large call reserved the
+			// memory permanently. 'thread_safe' no longer selects anything here
+			// because the local object is already the safe choice.
+			iUniform rng(0, n - 1);
+			internal::set_seed(seed, rng);
+			for (size_t i = 0; i < size; ++i)
 			{
-				iUniform rng(0, n - 1);
-				internal::set_seed(seed, rng);
-				for (size_t i = 0; i < size; ++i)
-				{
-					res[i] = x[rng()];
-				}
-			}
-			else
-			{
-				irng.set_bounds(0, n - 1);
-				internal::set_seed(seed, irng);
-				for (size_t i = 0; i < size; ++i)
-				{
-					res[i] = x[irng()];
-				}
+				res[i] = x[rng()];
 			}
 		}
 		return res;
@@ -493,25 +516,32 @@ namespace rangen
 				}
 			}
 		}
+		else if (n > hash_sample_min_n && size <= n / 2)
+		{
+			// Rejection sampling; see the comment in the vector overload above.
+			uniform<integer, true> rng(start, end);
+			internal::set_seed(seed, rng);
+			std::unordered_set<size_t> taken;
+			taken.reserve(size);
+			for (size_t i = 0; i < size; ++i)
+			{
+				size_t v;
+				do
+				{
+					v = static_cast<size_t>(rng());
+				} while (!taken.insert(v).second);
+				res[i] = v;
+			}
+		}
 		else
 		{
-			if (thread_safe)
+			// Partial Fisher-Yates over a LOCAL index buffer; see above for why
+			// the global irng is no longer used.
+			iUniform rng(start, end);
+			internal::set_seed(seed, rng);
+			for (size_t i = 0; i < size; ++i)
 			{
-				iUniform rng(start, end);
-				internal::set_seed(seed, rng);
-				for (size_t i = 0; i < size; ++i)
-				{
-					res[i] = rng();
-				}
-			}
-			else
-			{
-				irng.set_bounds(start, end);
-				internal::set_seed(seed, irng);
-				for (size_t i = 0; i < size; ++i)
-				{
-					res[i] = irng();
-				}
+				res[i] = rng();
 			}
 		}
 		return res;

@@ -463,6 +463,15 @@ Rcpp::NumericMatrix rnorm_mat(size_t nrow, size_t ncol, double mean, double sd, 
 //[[Rcpp::export(name = "Sample.int", signature = {n, size = n, replace = FALSE, seed = new.seed()})]]
 Rcpp::IntegerVector sample_int(size_t n, size_t size, const bool replace, SEXP seed)
 {
+    // The result is an IntegerVector and R integers are 32-bit signed, so a
+    // population above INT32_MAX cannot be represented in the return type at
+    // all. Previously n wrapped negative in the int32_t bounds conversion and
+    // the function returned garbage.
+    if (n > 2147483647u)
+    {
+        throw std::invalid_argument("'n' must be at most 2147483647 (.Machine$integer.max)");
+    }
+
     Rcpp::XPtr<rangen::Seed> rng(seed);
     return rangen::sample<Rcpp::IntegerVector>(1, n, size, replace, false, rng.get());
 }
