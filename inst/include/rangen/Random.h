@@ -426,7 +426,7 @@ namespace rangen
 						{
 							// Needs a fresh uniform: the accepted u is not
 							// Uniform(0, 1) and is correlated with x.
-							const double u2 = sunif();
+							const double u2 = this->unif_src()();
 							return res * std::exp(std::log(u2) * inv_init_shape); // Faster than pow()
 						}
 						else
@@ -439,73 +439,8 @@ namespace rangen
 		}
 	};
 
-<<<<<<< HEAD
-	class Gamma_parallel
-	{
-		double init_shape, shape, rate, d, c, boosted_shape, inv_init_shape;
-		bool boosted;
-		mutable rUniform sunif{0, 1};
-		mutable Norm norm;
-
-	public:
-		Gamma_parallel(double shape, double rate) : shape(shape), rate(1.0 / rate)
-		{
-			if (shape < 1.0)
-			{
-				boosted_shape = shape + 1.0;
-				boosted = true;
-				inv_init_shape = 1.0 / shape; // Precompute to avoid division
-			}
-			else
-			{
-				boosted_shape = shape;
-				boosted = false;
-			}
-			d = boosted_shape - 1.0 / 3.0;
-			c = 1.0 / std::sqrt(9.0 * d);
-		}
-		
-		inline void setSeed(Seed *s, bool owns_rng = false) const {
-			norm.setSeed(s, owns_rng);
-			sunif.setSeed(s, owns_rng);
-		}
-
-		inline double operator()() const
-		{
-			while (true)
-			{
-				double x = norm();
-				double v = 1.0 + c * x;
-				v = v * v * v;
-				if (v > 0)
-				{
-					double u = sunif();
-					double x2 = x * x;
-					if (u < 1.0 - 0.0331 * x2 * x2 || std::log(u) < 0.5 * x2 + d * (1.0 - v + std::log(v)))
-					{
-						double res = d * v * rate;
-						if (boosted)
-						{
-							// Needs a fresh uniform: the accepted u is not
-							// Uniform(0, 1) and is correlated with x.
-							const double u2 = sunif();
-							return res * std::exp(std::log(u2) * inv_init_shape); // Faster than pow()
-						}
-						else
-						{
-							return res;
-						}
-					}
-				}
-			}
-		}
-	};
-
-	class BetaOne : public Gamma
-=======
 	template <bool own_rng = false>
 	class BetaOneT : public GammaT<own_rng>
->>>>>>> fix/per-object-generators
 	{
 
 	public:
@@ -588,11 +523,7 @@ namespace rangen
 
 		inline double operator()() const
 		{
-<<<<<<< HEAD
-			return location + scale * std::tan(PI * (sunif() - 0.5));
-=======
-			return location + scale * std::tan(PI * this->unif_src()() - 0.5);
->>>>>>> fix/per-object-generators
+			return location + scale * std::tan(PI * (this->unif_src()() - 0.5));
 		}
 	};
 
