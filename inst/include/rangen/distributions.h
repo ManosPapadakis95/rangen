@@ -517,10 +517,13 @@ namespace rangen
 		return res;
 	}
 
+	// Fills `res` in place instead of returning a fresh matrix.
+	// `res` may be a non-owning view over memory somebody else owns - typically an
+	// arma::mat aliasing an Rcpp::NumericMatrix - which is the point: the caller's
+	// buffer is written directly, so there is no second buffer and no copy after.
     template <typename Ret, class RngFunction, class... Args>
-    Ret colRng(size_t nrow, size_t ncol, RngFunction rngF, const bool parallel, const size_t cores, Seed *seed, Args &&...args)
+    void colRng_into(Ret &res, size_t nrow, size_t ncol, RngFunction rngF, const bool parallel, const size_t cores, Seed *seed, Args &&...args)
     {
-        Ret res = internal::getMatrix<Ret>(nrow, ncol);
 
 		// One Seed per column. Sharing the parent across threads was an
 		// unsynchronised read-modify-write on Seed::state: threads read the
@@ -564,7 +567,14 @@ namespace rangen
 				}
 			}
 		}
+	}
 
+	// Allocating wrapper, for callers that want the matrix back.
+	template <typename Ret, class RngFunction, class... Args>
+	Ret colRng(size_t nrow, size_t ncol, RngFunction rngF, const bool parallel, const size_t cores, Seed *seed, Args &&...args)
+	{
+		Ret res = internal::getMatrix<Ret>(nrow, ncol);
+		colRng_into(res, nrow, ncol, rngF, parallel, cores, seed, std::forward<Args>(args)...);
 		return res;
 	}
 
@@ -962,10 +972,11 @@ namespace rangen
 	}
 
 	
+	// Fills `res` in place; see colRng_into.
 	template <class Ret, class T>
-	Ret rdiri(size_t n, T a, T b, Seed *seed = nullptr){
+	void rdiri_into(Ret &res, size_t n, T a, T b, Seed *seed = nullptr){
 		typename internal::col<Ret>::type s_res = internal::getVector<typename internal::col<Ret>::type>(n);
-		Ret res = colRng<Ret>(n, internal::size(a), [&](size_t nc, double shape, double rate, Seed *s){
+		colRng_into(res, n, internal::size(a), [&](size_t nc, double shape, double rate, Seed *s){
 			typename internal::col<Ret>::type r = rangen::rgamma<typename internal::col<Ret>::type>(nc, shape, rate, s);
 			if constexpr (internal::is_arma_mat<Ret>)
 			{
@@ -995,7 +1006,13 @@ namespace rangen
 				res.column(i) /= s_res[i];
 			}
 		}
+	}
 
+	// Allocating wrapper, for callers that want the matrix back.
+	template <class Ret, class T>
+	Ret rdiri(size_t n, T a, T b, Seed *seed = nullptr){
+		Ret res = internal::getMatrix<Ret>(n, internal::size(a));
+		rdiri_into(res, n, a, b, seed);
 		return res;
 	}
 
