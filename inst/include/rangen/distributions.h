@@ -842,28 +842,40 @@ namespace rangen
 		}
 	}
 
-	template <class T>
+	template <class T, bool thread_safe = false>
 	T rbeta(size_t n, double alpha, double beta, Seed *seed = nullptr)
 	{
-		return internal::generate<T, Beta>(n, seed, alpha, beta);
+		// thread_safe = true picks the variant that owns its generators
+		// instead of sharing the namespace-scope ones. See Random.h.
+		using Dist = std::conditional_t<thread_safe, Beta_parallel, Beta>;
+		return internal::generate<T, Dist>(n, seed, alpha, beta);
 	}
 
-	template <class T>
+	template <class T, bool thread_safe = false>
 	T rexp(size_t n, double rate = 1.0, Seed *seed = nullptr)
 	{
-		return internal::generate<T, Exp>(n, seed, rate);
+		// thread_safe = true picks the variant that owns its generators
+		// instead of sharing the namespace-scope ones. See Random.h.
+		using Dist = std::conditional_t<thread_safe, Exp_parallel, Exp>;
+		return internal::generate<T, Dist>(n, seed, rate);
 	}
 
-	template <class T>
+	template <class T, bool thread_safe = false>
 	T rchisq(size_t n, double df, Seed *seed = nullptr)
 	{
-		return internal::generate<T, Chisq>(n, seed, df);
+		// thread_safe = true picks the variant that owns its generators
+		// instead of sharing the namespace-scope ones. See Random.h.
+		using Dist = std::conditional_t<thread_safe, Chisq_parallel, Chisq>;
+		return internal::generate<T, Dist>(n, seed, df);
 	}
 
-	template <class T>
+	template <class T, bool thread_safe = false>
 	T rgamma(size_t n, double shape, double rate = 1.0, Seed *seed = nullptr)
 	{
-		return internal::generate<T, Gamma>(n, seed, shape, rate);
+		// thread_safe = true picks the variant that owns its generators
+		// instead of sharing the namespace-scope ones. See Random.h.
+		using Dist = std::conditional_t<thread_safe, Gamma_parallel, Gamma>;
+		return internal::generate<T, Dist>(n, seed, shape, rate);
 	}
 	
 	template <class T>
@@ -872,52 +884,76 @@ namespace rangen
 		return internal::generate<T, Gamma_parallel>(n, seed, shape, rate);
 	}
 
-	template <class T>
+	template <class T, bool thread_safe = false>
 	T rgeom(size_t n, double prob, Seed *seed = nullptr)
 	{
-		return internal::generate<T, Geom>(n, seed, prob);
+		// thread_safe = true picks the variant that owns its generators
+		// instead of sharing the namespace-scope ones. See Random.h.
+		using Dist = std::conditional_t<thread_safe, Geom_parallel, Geom>;
+		return internal::generate<T, Dist>(n, seed, prob);
 	}
 
-	template <class T>
+	template <class T, bool thread_safe = false>
 	T rcauchy(size_t n, double location = 0.0, double scale = 1.0, Seed *seed = nullptr)
 	{
-		return internal::generate<T, Cauchy>(n, seed, location, scale);
+		// thread_safe = true picks the variant that owns its generators
+		// instead of sharing the namespace-scope ones. See Random.h.
+		using Dist = std::conditional_t<thread_safe, Cauchy_parallel, Cauchy>;
+		return internal::generate<T, Dist>(n, seed, location, scale);
 	}
 
-	template <class T>
+	template <class T, bool thread_safe = false>
 	T rt(size_t n, double df, double ncp, Seed *seed = nullptr)
 	{
-		return internal::generate<T, StudentT>(n, seed, df, ncp);
+		// thread_safe = true picks the variant that owns its generators
+		// instead of sharing the namespace-scope ones. See Random.h.
+		using Dist = std::conditional_t<thread_safe, StudentT_parallel, StudentT>;
+		return internal::generate<T, Dist>(n, seed, df, ncp);
 	}
 
-	template <class T>
+	template <class T, bool thread_safe = false>
 	T rpareto(size_t n, double shape = 1.0, double scale = 1.0, Seed *seed = nullptr)
 	{
-		return internal::generate<T, Pareto>(n, seed, shape, scale);
+		// thread_safe = true picks the variant that owns its generators
+		// instead of sharing the namespace-scope ones. See Random.h.
+		using Dist = std::conditional_t<thread_safe, Pareto_parallel, Pareto>;
+		return internal::generate<T, Dist>(n, seed, shape, scale);
 	}
 
-	template <class T>
+	template <class T, bool thread_safe = false>
 	T rfrechet(size_t n, double shape = 1.0, double mean = 0.0, double scale = 1.0, Seed *seed = nullptr)
 	{
-		return internal::generate<T, Frechet>(n, seed, shape, mean, scale);
+		// thread_safe = true picks the variant that owns its generators
+		// instead of sharing the namespace-scope ones. See Random.h.
+		using Dist = std::conditional_t<thread_safe, Frechet_parallel, Frechet>;
+		return internal::generate<T, Dist>(n, seed, shape, mean, scale);
 	}
 
-	template <class T>
+	template <class T, bool thread_safe = false>
 	T rlaplace(size_t n, double mean = 0.0, double sigma = 1.0, Seed *seed = nullptr)
 	{
-		return internal::generate<T, Laplace>(n, seed, mean, sigma);
+		// thread_safe = true picks the variant that owns its generators
+		// instead of sharing the namespace-scope ones. See Random.h.
+		using Dist = std::conditional_t<thread_safe, Laplace_parallel, Laplace>;
+		return internal::generate<T, Dist>(n, seed, mean, sigma);
 	}
 
-	template <class T>
+	template <class T, bool thread_safe = false>
 	T rgumbel(size_t n, double mean = 0.0, double sigma = 1.0, Seed *seed = nullptr)
 	{
-		return internal::generate<T, Gumbel>(n, seed, mean, sigma);
+		// thread_safe = true picks the variant that owns its generators
+		// instead of sharing the namespace-scope ones. See Random.h.
+		using Dist = std::conditional_t<thread_safe, Gumbel_parallel, Gumbel>;
+		return internal::generate<T, Dist>(n, seed, mean, sigma);
 	}
 
-	template <class T>
+	template <class T, bool thread_safe = false>
 	T rarcsine(size_t n, double min = 0.0, double max = 1.0, Seed *seed = nullptr)
 	{
-		return internal::generate<T, Arcsine>(n, seed, min, max);
+		// thread_safe = true picks the variant that owns its generators
+		// instead of sharing the namespace-scope ones. See Random.h.
+		using Dist = std::conditional_t<thread_safe, Arcsine_parallel, Arcsine>;
+		return internal::generate<T, Dist>(n, seed, min, max);
 	}
 
 	template <class T>
