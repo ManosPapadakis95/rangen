@@ -216,9 +216,10 @@ Rcpp::NumericMatrix colRunif(size_t nrow, size_t ncol, Rcpp::NumericVector min, 
 {
     Rcpp::XPtr<rangen::Seed> rng(seed);
     Rcpp::NumericMatrix RRes(nrow,ncol);
+    // View over RRes's memory (copy_aux_mem = false). Relies on C++17 copy elision:
+    // do NOT introduce an intermediate variable here or the alias breaks silently.
     arma::mat Res = rangen::internal::getArmaFrom(RRes, false);
-    arma::mat res = rangen::colRng<arma::mat>(nrow, ncol, rangen::runif<arma::colvec>, parallel, cores, rng.get(), min, max, parallel);
-    Res = res;
+    rangen::colRng_into(Res, nrow, ncol, rangen::runif<arma::colvec>, parallel, cores, rng.get(), min, max, parallel);
     return RRes;
 }
 
@@ -227,9 +228,10 @@ Rcpp::NumericMatrix colRbeta(size_t nrow, size_t ncol, Rcpp::NumericVector alpha
 {
     Rcpp::XPtr<rangen::Seed> rng(seed);
     Rcpp::NumericMatrix RRes(nrow,ncol);
+    // View over RRes's memory (copy_aux_mem = false). Relies on C++17 copy elision:
+    // do NOT introduce an intermediate variable here or the alias breaks silently.
     arma::mat Res = rangen::internal::getArmaFrom(RRes, false);
-    arma::mat res = rangen::colRng<arma::mat>(nrow, ncol, rangen::rbeta<arma::colvec>, false, 0, rng.get(), alpha, beta);
-    Res = res;
+    rangen::colRng_into(Res, nrow, ncol, rangen::rbeta<arma::colvec>, false, 0, rng.get(), alpha, beta);
     return RRes;
 }
 
@@ -238,9 +240,10 @@ Rcpp::NumericMatrix colRexp(size_t nrow, size_t ncol, Rcpp::NumericVector rate, 
 {
     Rcpp::XPtr<rangen::Seed> rng(seed);
     Rcpp::NumericMatrix RRes(nrow,ncol);
+    // View over RRes's memory (copy_aux_mem = false). Relies on C++17 copy elision:
+    // do NOT introduce an intermediate variable here or the alias breaks silently.
     arma::mat Res = rangen::internal::getArmaFrom(RRes, false);
-    arma::mat res = rangen::colRng<arma::mat>(nrow, ncol, rangen::rexp<arma::colvec>, false, 0, rng.get(), rate);
-    Res = res;
+    rangen::colRng_into(Res, nrow, ncol, rangen::rexp<arma::colvec>, false, 0, rng.get(), rate);
     return RRes;
 }
 
@@ -249,9 +252,10 @@ Rcpp::NumericMatrix colRchisq(size_t nrow, size_t ncol, Rcpp::NumericVector df, 
 {
     Rcpp::XPtr<rangen::Seed> rng(seed);
     Rcpp::NumericMatrix RRes(nrow,ncol);
+    // View over RRes's memory (copy_aux_mem = false). Relies on C++17 copy elision:
+    // do NOT introduce an intermediate variable here or the alias breaks silently.
     arma::mat Res = rangen::internal::getArmaFrom(RRes, false);
-    arma::mat res = rangen::colRng<arma::mat>(nrow, ncol, rangen::rchisq<arma::colvec>, false, 0, rng.get(), df);
-    Res = res;
+    rangen::colRng_into(Res, nrow, ncol, rangen::rchisq<arma::colvec>, false, 0, rng.get(), df);
     return RRes;
 }
 
@@ -260,9 +264,10 @@ Rcpp::NumericMatrix colRgamma(size_t nrow, size_t ncol, Rcpp::NumericVector shap
 {
     Rcpp::XPtr<rangen::Seed> rng(seed);
     Rcpp::NumericMatrix RRes(nrow,ncol);
+    // View over RRes's memory (copy_aux_mem = false). Relies on C++17 copy elision:
+    // do NOT introduce an intermediate variable here or the alias breaks silently.
     arma::mat Res = rangen::internal::getArmaFrom(RRes, false);
-    arma::mat res = rangen::colRng<arma::mat>(nrow, ncol, rangen::rgamma<arma::colvec>, false, 0, rng.get(), shape, rate);
-    Res = res;
+    rangen::colRng_into(Res, nrow, ncol, rangen::rgamma<arma::colvec>, false, 0, rng.get(), shape, rate);
     return RRes;
 }
 
@@ -271,9 +276,10 @@ Rcpp::NumericMatrix colRgeom(size_t nrow, size_t ncol, Rcpp::NumericVector prob,
 {
     Rcpp::XPtr<rangen::Seed> rng(seed);
     Rcpp::NumericMatrix RRes(nrow,ncol);
+    // View over RRes's memory (copy_aux_mem = false). Relies on C++17 copy elision:
+    // do NOT introduce an intermediate variable here or the alias breaks silently.
     arma::mat Res = rangen::internal::getArmaFrom(RRes, false);
-    arma::mat res = rangen::colRng<arma::mat>(nrow, ncol, rangen::rgeom<arma::colvec>, false, 0, rng.get(), prob);
-    Res = res;
+    rangen::colRng_into(Res, nrow, ncol, rangen::rgeom<arma::colvec>, false, 0, rng.get(), prob);
     return RRes;
 }
 
@@ -282,9 +288,10 @@ Rcpp::NumericMatrix colRcauchy(size_t nrow, size_t ncol, Rcpp::NumericVector loc
 {
     Rcpp::XPtr<rangen::Seed> rng(seed);
     Rcpp::NumericMatrix RRes(nrow,ncol);
+    // View over RRes's memory (copy_aux_mem = false). Relies on C++17 copy elision:
+    // do NOT introduce an intermediate variable here or the alias breaks silently.
     arma::mat Res = rangen::internal::getArmaFrom(RRes, false);
-    arma::mat res = rangen::colRng<arma::mat>(nrow, ncol, rangen::rcauchy<arma::colvec>, false, 0, rng.get(), location, scale);
-    Res = res;
+    rangen::colRng_into(Res, nrow, ncol, rangen::rcauchy<arma::colvec>, false, 0, rng.get(), location, scale);
     return RRes;
 }
 
@@ -293,9 +300,10 @@ Rcpp::NumericMatrix colRt(size_t nrow, size_t ncol, Rcpp::NumericVector df, Rcpp
 {
     Rcpp::XPtr<rangen::Seed> rng(seed);
     Rcpp::NumericMatrix RRes(nrow,ncol);
+    // View over RRes's memory (copy_aux_mem = false). Relies on C++17 copy elision:
+    // do NOT introduce an intermediate variable here or the alias breaks silently.
     arma::mat Res = rangen::internal::getArmaFrom(RRes, false);
-    arma::mat res = rangen::colRng<arma::mat>(nrow, ncol, rangen::rt<arma::colvec>, false, 0, rng.get(), df, ncp);
-    Res = res;
+    rangen::colRng_into(Res, nrow, ncol, rangen::rt<arma::colvec>, false, 0, rng.get(), df, ncp);
     return RRes;
 }
 
@@ -304,9 +312,10 @@ Rcpp::NumericMatrix colRpareto(size_t nrow, size_t ncol, Rcpp::NumericVector sha
 {
     Rcpp::XPtr<rangen::Seed> rng(seed);
     Rcpp::NumericMatrix RRes(nrow,ncol);
+    // View over RRes's memory (copy_aux_mem = false). Relies on C++17 copy elision:
+    // do NOT introduce an intermediate variable here or the alias breaks silently.
     arma::mat Res = rangen::internal::getArmaFrom(RRes, false);
-    arma::mat res = rangen::colRng<arma::mat>(nrow, ncol, rangen::rpareto<arma::colvec>, false, 0, rng.get(), shape, scale);
-    Res = res;
+    rangen::colRng_into(Res, nrow, ncol, rangen::rpareto<arma::colvec>, false, 0, rng.get(), shape, scale);
     return RRes;
 }
 
@@ -315,9 +324,10 @@ Rcpp::NumericMatrix colRfrechet(size_t nrow, size_t ncol, Rcpp::NumericVector la
 {
     Rcpp::XPtr<rangen::Seed> rng(seed);
     Rcpp::NumericMatrix RRes(nrow,ncol);
+    // View over RRes's memory (copy_aux_mem = false). Relies on C++17 copy elision:
+    // do NOT introduce an intermediate variable here or the alias breaks silently.
     arma::mat Res = rangen::internal::getArmaFrom(RRes, false);
-    arma::mat res = rangen::colRng<arma::mat>(nrow, ncol, rangen::rfrechet<arma::colvec>, false, 0, rng.get(), lambda, mu, sigma);
-    Res = res;
+    rangen::colRng_into(Res, nrow, ncol, rangen::rfrechet<arma::colvec>, false, 0, rng.get(), lambda, mu, sigma);
     return RRes;
 }
 
@@ -326,9 +336,10 @@ Rcpp::NumericMatrix colRlaplace(size_t nrow, size_t ncol, Rcpp::NumericVector mu
 {
     Rcpp::XPtr<rangen::Seed> rng(seed);
     Rcpp::NumericMatrix RRes(nrow,ncol);
+    // View over RRes's memory (copy_aux_mem = false). Relies on C++17 copy elision:
+    // do NOT introduce an intermediate variable here or the alias breaks silently.
     arma::mat Res = rangen::internal::getArmaFrom(RRes, false);
-    arma::mat res = rangen::colRng<arma::mat>(nrow, ncol, rangen::rlaplace<arma::colvec>, false, 0, rng.get(), mu, sigma);
-    Res = res;
+    rangen::colRng_into(Res, nrow, ncol, rangen::rlaplace<arma::colvec>, false, 0, rng.get(), mu, sigma);
     return RRes;
 }
 
@@ -337,9 +348,10 @@ Rcpp::NumericMatrix colRgumbel(size_t nrow, size_t ncol, Rcpp::NumericVector mu,
 {
     Rcpp::XPtr<rangen::Seed> rng(seed);
     Rcpp::NumericMatrix RRes(nrow,ncol);
+    // View over RRes's memory (copy_aux_mem = false). Relies on C++17 copy elision:
+    // do NOT introduce an intermediate variable here or the alias breaks silently.
     arma::mat Res = rangen::internal::getArmaFrom(RRes, false);
-    arma::mat res = rangen::colRng<arma::mat>(nrow, ncol, rangen::rgumbel<arma::colvec>, false, 0, rng.get(), mu, sigma);
-    Res = res;
+    rangen::colRng_into(Res, nrow, ncol, rangen::rgumbel<arma::colvec>, false, 0, rng.get(), mu, sigma);
     return RRes;
 }
 
@@ -348,9 +360,10 @@ Rcpp::NumericMatrix colRarcsine(size_t nrow, size_t ncol, Rcpp::NumericVector mi
 {
     Rcpp::XPtr<rangen::Seed> rng(seed);
     Rcpp::NumericMatrix RRes(nrow,ncol);
+    // View over RRes's memory (copy_aux_mem = false). Relies on C++17 copy elision:
+    // do NOT introduce an intermediate variable here or the alias breaks silently.
     arma::mat Res = rangen::internal::getArmaFrom(RRes, false);
-    arma::mat res = rangen::colRng<arma::mat>(nrow, ncol, rangen::rarcsine<arma::colvec>, false, 0, rng.get(), min, max);
-    Res = res;
+    rangen::colRng_into(Res, nrow, ncol, rangen::rarcsine<arma::colvec>, false, 0, rng.get(), min, max);
     return RRes;
 }
 
@@ -359,9 +372,10 @@ Rcpp::NumericMatrix colRnorm(size_t nrow, size_t ncol, Rcpp::NumericVector mean,
 {
     Rcpp::XPtr<rangen::Seed> rng(seed);
     Rcpp::NumericMatrix RRes(nrow,ncol);
+    // View over RRes's memory (copy_aux_mem = false). Relies on C++17 copy elision:
+    // do NOT introduce an intermediate variable here or the alias breaks silently.
     arma::mat Res = rangen::internal::getArmaFrom(RRes, false);
-    arma::mat res = rangen::colRng<arma::mat>(nrow, ncol, rangen::rnorm<arma::colvec>, false, 0, rng.get(), mean, sd);
-    Res = res;
+    rangen::colRng_into(Res, nrow, ncol, rangen::rnorm<arma::colvec>, false, 0, rng.get(), mean, sd);
     return RRes;
 }
 
@@ -369,9 +383,10 @@ Rcpp::NumericMatrix colRnorm(size_t nrow, size_t ncol, Rcpp::NumericVector mean,
 Rcpp::NumericMatrix rdiri(size_t n, Rcpp::NumericVector  a, Rcpp::NumericVector b, SEXP seed){
     Rcpp::XPtr<rangen::Seed> rng(seed);
     Rcpp::NumericMatrix RRes(n, a.size());
+    // View over RRes's memory (copy_aux_mem = false). Relies on C++17 copy elision:
+    // do NOT introduce an intermediate variable here or the alias breaks silently.
     arma::mat Res = rangen::internal::getArmaFrom(RRes, false);
-    arma::mat res = rangen::rdiri<arma::mat>(n, a, b, rng.get());
-    Res = res;
+    rangen::rdiri_into(Res, n, a, b, rng.get());
     return RRes;
 }
 
