@@ -65,7 +65,16 @@ namespace rangen
 			std::is_same<Rcpp::MatrixRow<REALSXP>, T>::value ||
 			std::is_same<Rcpp::MatrixRow<INTSXP>, T>::value ||
 			std::is_same<Rcpp::MatrixRow<STRSXP>, T>::value ||
-			std::is_same<Rcpp::MatrixRow<STRSXP>, T>::value
+			// Indexing a *const* Rcpp matrix yields the Const* proxies, so
+			// taking the matrix by const reference makes these reachable.
+			// Without them is_rcpp_vec is false and internal::size() falls
+			// through to the `x.size` member branch, which they do not have.
+			std::is_same<Rcpp::ConstMatrixColumn<REALSXP>, T>::value ||
+			std::is_same<Rcpp::ConstMatrixColumn<INTSXP>, T>::value ||
+			std::is_same<Rcpp::ConstMatrixColumn<STRSXP>, T>::value ||
+			std::is_same<Rcpp::ConstMatrixRow<REALSXP>, T>::value ||
+			std::is_same<Rcpp::ConstMatrixRow<INTSXP>, T>::value ||
+			std::is_same<Rcpp::ConstMatrixRow<STRSXP>, T>::value
 #else
 			false
 #endif
@@ -382,7 +391,7 @@ namespace rangen
 	inline constexpr size_t hash_sample_min_n = 10000000;
 
 		template <class Ret, class T = Ret>
-	Ret sample(T x, size_t size, const bool replace = false, const bool thread_safe = false, Seed *seed = nullptr)
+	Ret sample(const T &x, size_t size, const bool replace = false, const bool thread_safe = false, Seed *seed = nullptr)
 	{
 		const size_t n = internal::size(x);
 
@@ -609,7 +618,7 @@ namespace rangen
 	}
 
 	template <class Ret, class T, class S, class L>
-	Ret colSample(T x, S size, L replace, const bool parallel = false, const size_t cores = rangen::max_threads(), Seed *seed = nullptr)
+	Ret colSample(const T &x, const S &size, const L &replace, const bool parallel = false, const size_t cores = rangen::max_threads(), Seed *seed = nullptr)
 	{
 		const size_t n = internal::ncol(x);
 		const size_t m = *std::max_element(size.begin(), size.end());
@@ -668,7 +677,7 @@ namespace rangen
 	}
 
 		template <class Ret, class T, class S, class L>
-	Ret rowSample(T x, S size, L replace, const bool parallel = false, const size_t cores = rangen::max_threads(), Seed *seed = nullptr)
+	Ret rowSample(const T &x, const S &size, const L &replace, const bool parallel = false, const size_t cores = rangen::max_threads(), Seed *seed = nullptr)
 	{
 		const size_t m = internal::nrow(x);
 		const size_t n = *std::max_element(size.begin(), size.end());
