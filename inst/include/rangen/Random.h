@@ -284,13 +284,88 @@ namespace rangen
 	inline const rUniform sunif(0, 1);
 	inline rUniform unif;
 
-	class Gamma
+	// ------------------------------------------------------------------
+	// Where a distribution takes its uniform and normal draws from.
+	//
+	// own_rng = false: the namespace-scope rangen::sunif / rangen::norm, exactly
+	//   as before. These structs hold no data, so the Itanium C++ ABI's empty
+	//   base optimisation leaves every distribution the same sizeof it had
+	//   before this template existed, and the generated code is unchanged.
+	//
+	// own_rng = true: generators of its own, so two threads never share
+	//   generator state. Pointing the one global rUniform at a different Seed
+	//   from each thread was an unsynchronised write to the same Seed* (both
+	//   threads then drew from the same stream), and the global Norm is worse:
+	//   its state is the Ziggurat's own counters, written by every draw.
+	//
+	// It is opt-in because it is not free: rUniform costs 32 bytes, but
+	// zigg::Ziggurat keeps its 768 table entries per object, so a Norm member
+	// costs 7712 bytes and ~13 us to construct. internal::generate builds one
+	// distribution object per call - per column inside colRng - so the caller,
+	// who knows the shape of the job, decides.
+	//
+	// Both variants expose the same accessors, so the shared bodies below reach
+	// their generators through `this->` and work either way.
+	// ------------------------------------------------------------------
+	namespace internal
+	{
+		struct SharedUniform
+		{
+			static const rUniform &unif_src() { return rangen::sunif; }
+			static void seed_gens(Seed *s, bool owns_rng) { rangen::sunif.setSeed(s, owns_rng); }
+		};
+
+		struct OwnUniform
+		{
+			mutable rUniform own_unif{0, 1};
+			const rUniform &unif_src() const { return own_unif; }
+			void seed_gens(Seed *s, bool owns_rng) const { own_unif.setSeed(s, owns_rng); }
+		};
+
+		struct SharedGenerators
+		{
+			static const rUniform &unif_src() { return rangen::sunif; }
+			static Norm &norm_src() { return rangen::norm; }
+			static void seed_gens(Seed *s, bool owns_rng)
+			{
+				rangen::norm.setSeed(s, owns_rng);
+				rangen::sunif.setSeed(s, owns_rng);
+			}
+		};
+
+		struct OwnGenerators
+		{
+			mutable rUniform own_unif{0, 1};
+			mutable Norm own_norm;
+			const rUniform &unif_src() const { return own_unif; }
+			Norm &norm_src() const { return own_norm; }
+			void seed_gens(Seed *s, bool owns_rng) const
+			{
+				own_norm.setSeed(s, owns_rng);
+				own_unif.setSeed(s, owns_rng);
+			}
+		};
+
+		template <bool own_rng>
+		using UniformSource = std::conditional_t<own_rng, OwnUniform, SharedUniform>;
+
+		template <bool own_rng>
+		using GeneratorSource = std::conditional_t<own_rng, OwnGenerators, SharedGenerators>;
+	}
+
+	template <bool own_rng = false>
+	// protected, not private: BetaOneT, BetaT, ExpT, ChisqT and StudentTT derive
+	// from this and reach the generators through it.
+	class GammaT : protected internal::GeneratorSource<own_rng>
 	{
 		double init_shape, shape, rate, d, c, boosted_shape, inv_init_shape;
 		bool boosted;
 
+	protected:
+		using gens = internal::GeneratorSource<own_rng>;
+
 	public:
-		Gamma(double shape, double rate) : shape(shape), rate(1.0 / rate)
+		GammaT(double shape, double rate) : shape(shape), rate(1.0 / rate)
 		{
 			if (shape < 1.0)
 			{
@@ -306,22 +381,21 @@ namespace rangen
 			d = boosted_shape - 1.0 / 3.0;
 			c = 1.0 / std::sqrt(9.0 * d);
 		}
-		
+
 		inline void setSeed(Seed *s, bool owns_rng = false) const {
-			norm.setSeed(s, owns_rng);
-			sunif.setSeed(s, owns_rng);
+			gens::seed_gens(s, owns_rng);
 		}
 
 		inline double operator()() const
 		{
 			while (true)
 			{
-				double x = norm();
+				double x = this->norm_src()();
 				double v = 1.0 + c * x;
 				v = v * v * v;
 				if (v > 0)
 				{
-					double u = sunif();
+					double u = this->unif_src()();
 					double x2 = x * x;
 					if (u < 1.0 - 0.0331 * x2 * x2 || std::log(u) < 0.5 * x2 + d * (1.0 - v + std::log(v)))
 					{
@@ -340,242 +414,239 @@ namespace rangen
 		}
 	};
 
-	class Gamma_parallel
-	{
-		double init_shape, shape, rate, d, c, boosted_shape, inv_init_shape;
-		bool boosted;
-		mutable rUniform sunif{0, 1};
-		mutable Norm norm;
-
-	public:
-		Gamma_parallel(double shape, double rate) : shape(shape), rate(1.0 / rate)
-		{
-			if (shape < 1.0)
-			{
-				boosted_shape = shape + 1.0;
-				boosted = true;
-				inv_init_shape = 1.0 / shape; // Precompute to avoid division
-			}
-			else
-			{
-				boosted_shape = shape;
-				boosted = false;
-			}
-			d = boosted_shape - 1.0 / 3.0;
-			c = 1.0 / std::sqrt(9.0 * d);
-		}
-		
-		inline void setSeed(Seed *s, bool owns_rng = false) const {
-			norm.setSeed(s, owns_rng);
-			sunif.setSeed(s, owns_rng);
-		}
-
-		inline double operator()() const
-		{
-			while (true)
-			{
-				double x = norm();
-				double v = 1.0 + c * x;
-				v = v * v * v;
-				if (v > 0)
-				{
-					double u = sunif();
-					double x2 = x * x;
-					if (u < 1.0 - 0.0331 * x2 * x2 || std::log(u) < 0.5 * x2 + d * (1.0 - v + std::log(v)))
-					{
-						double res = d * v * rate;
-						if (boosted)
-						{
-							return res * std::exp(std::log(u) * inv_init_shape); // Faster than pow()
-						}
-						else
-						{
-							return res;
-						}
-					}
-				}
-			}
-		}
-	};
-
-	class BetaOne : public Gamma
+	template <bool own_rng = false>
+	class BetaOneT : public GammaT<own_rng>
 	{
 
 	public:
-		BetaOne(double alpha) : Gamma(alpha, 1.0) {}
+		BetaOneT(double alpha) : GammaT<own_rng>(alpha, 1.0) {}
 
 		inline double operator()() const
 		{
-			double x = Gamma::operator()();
-			return x / (x + Gamma::operator()());
+			double x = GammaT<own_rng>::operator()();
+			return x / (x + GammaT<own_rng>::operator()());
 		}
 	};
 
-	class Beta : public BetaOne
+	template <bool own_rng = false>
+	class BetaT : public BetaOneT<own_rng>
 	{
 		double beta;
-		Gamma beta_d;
+		GammaT<own_rng> beta_d;
 
 	public:
-		Beta(double alpha, double beta) : BetaOne(alpha), beta(beta), beta_d(Gamma(beta, 1.0)) {}
+		BetaT(double alpha, double beta) : BetaOneT<own_rng>(alpha), beta(beta), beta_d(GammaT<own_rng>(beta, 1.0)) {}
 
 		inline void setSeed(Seed *s, bool owns_rng = false) const {
-			BetaOne::setSeed(s, owns_rng);
+			BetaOneT<own_rng>::setSeed(s, owns_rng);
 			beta_d.setSeed(s, owns_rng);
 		}
 
 		inline double operator()() const
 		{
-			double x = Gamma::operator()();
+			double x = GammaT<own_rng>::operator()();
 			return x / (x + beta_d());
 		}
 	};
 
-	class Exp : public Gamma
+	template <bool own_rng = false>
+	class ExpT : public GammaT<own_rng>
 	{
 	public:
-		Exp(double rate = 1.0) : Gamma(1.0, rate) {}
+		ExpT(double rate = 1.0) : GammaT<own_rng>(1.0, rate) {}
 	};
 
-	class Chisq : public Gamma
+	template <bool own_rng = false>
+	class ChisqT : public GammaT<own_rng>
 	{
 	public:
 		// rate must be 2 but Gamma divides with 1. So to undo it we need to divided first with 1 and pass it.
-		Chisq(double df) : Gamma(df * 0.5, 0.5) {}
+		ChisqT(double df) : GammaT<own_rng>(df * 0.5, 0.5) {}
 	};
 
-	class Geom
+	template <bool own_rng = false>
+	class GeomT : private internal::UniformSource<own_rng>
 	{
 		double lambda;
+		using gens = internal::UniformSource<own_rng>;
 
 	public:
-		Geom(double prob) : lambda(std::log(1 - prob)) {}
+		GeomT(double prob) : lambda(std::log(1 - prob)) {}
 
 		inline void setSeed(Seed *s, bool owns_rng = false) const {
-			sunif.setSeed(s, owns_rng);
+			gens::seed_gens(s, owns_rng);
 		}
 
 		inline double operator()() const
 		{
-			return std::floor(std::log(sunif()) / lambda);
+			return std::floor(std::log(this->unif_src()()) / lambda);
 		}
 	};
 
-	class Cauchy
+	template <bool own_rng = false>
+	class CauchyT : private internal::UniformSource<own_rng>
 	{
 		double location, scale;
+		using gens = internal::UniformSource<own_rng>;
 
 	public:
-		Cauchy(double location = 0.0, double scale = 1.0) : location(location), scale(scale) {}
+		CauchyT(double location = 0.0, double scale = 1.0) : location(location), scale(scale) {}
 
 		inline void setSeed(Seed *s, bool owns_rng = false) const {
-			sunif.setSeed(s, owns_rng);
+			gens::seed_gens(s, owns_rng);
 		}
 
 		inline double operator()() const
 		{
-			return location + scale * std::tan(PI * sunif() - 0.5);
+			return location + scale * std::tan(PI * this->unif_src()() - 0.5);
 		}
 	};
 
-	class StudentT : public Chisq
+	template <bool own_rng = false>
+	class StudentTT : public ChisqT<own_rng>
 	{
 		double sqrt_df, ncp_sqrt_df;
 
 	public:
-		StudentT(double df, double ncp) : Chisq(df), sqrt_df(std::sqrt(df)), ncp_sqrt_df(ncp * sqrt_df) {}
+		StudentTT(double df, double ncp) : ChisqT<own_rng>(df), sqrt_df(std::sqrt(df)), ncp_sqrt_df(ncp * sqrt_df) {}
 
 		inline void setSeed(Seed *s, bool owns_rng = false) const {
-			Chisq::setSeed(s, owns_rng);
-			norm.setSeed(s, owns_rng);
+			ChisqT<own_rng>::setSeed(s, owns_rng);
 		}
 
 		inline double operator()() const
 		{
 			// return (norm() + ncp) / std::sqrt(Chisq::operator()() / df);
-			return (norm() * sqrt_df + ncp_sqrt_df) / std::sqrt(Chisq::operator()());
+			return (this->norm_src()() * sqrt_df + ncp_sqrt_df) / std::sqrt(ChisqT<own_rng>::operator()());
 		}
 	};
-	
-	class Pareto
+
+	template <bool own_rng = false>
+	class ParetoT : private internal::UniformSource<own_rng>
 	{
 		double shape, scale;
+		using gens = internal::UniformSource<own_rng>;
 
 	public:
-		Pareto(double shape = 1.0, double scale = 1.0) : shape(shape), scale(scale) {}
+		ParetoT(double shape = 1.0, double scale = 1.0) : shape(shape), scale(scale) {}
 
 		inline void setSeed(Seed *s, bool owns_rng = false) const {
-			sunif.setSeed(s, owns_rng);
+			gens::seed_gens(s, owns_rng);
 		}
 
 		inline double operator()() const
 		{
-			return scale*std::pow(1-sunif(), -1/shape);
+			return scale*std::pow(1-this->unif_src()(), -1/shape);
 		}
 	};
 
-	class Frechet {
+	template <bool own_rng = false>
+	class FrechetT : private internal::UniformSource<own_rng>
+	{
 		double shape, mean, scale;
-	
+		using gens = internal::UniformSource<own_rng>;
+
 	public:
-		Frechet(double shape = 1.0, double mean = 0.0, double scale = 1.0) : shape(shape), mean(mean), scale(scale) {}
+		FrechetT(double shape = 1.0, double mean = 0.0, double scale = 1.0) : shape(shape), mean(mean), scale(scale) {}
 
 		inline void setSeed(Seed *s, bool owns_rng = false) const {
-			sunif.setSeed(s, owns_rng);
+			gens::seed_gens(s, owns_rng);
 		}
-	
+
 		inline double operator()() const {
-			return mean + scale * std::pow(-std::log(sunif()), 1.0 / shape);
+			return mean + scale * std::pow(-std::log(this->unif_src()()), 1.0 / shape);
 		}
 	};
-	
-	class Laplace {
+
+	template <bool own_rng = false>
+	class LaplaceT : private internal::UniformSource<own_rng>
+	{
 		double mean, sigma;
-	
+		using gens = internal::UniformSource<own_rng>;
+
 	public:
-		Laplace(double mean = 0.0, double sigma = 1.0) : mean(mean), sigma(sigma) {}
+		LaplaceT(double mean = 0.0, double sigma = 1.0) : mean(mean), sigma(sigma) {}
 
 		inline void setSeed(Seed *s, bool owns_rng = false) const {
-			sunif.setSeed(s, owns_rng);
+			gens::seed_gens(s, owns_rng);
 		}
-	
+
 		inline double operator()() const {
-			double u = sunif() - 0.5;
+			double u = this->unif_src()() - 0.5;
 			return mean - sigma * ((u > 0) - (u < 0)) * std::log(1 - 2 * std::abs(u));
 		}
 	};
-	
-	class Gumbel {
+
+	template <bool own_rng = false>
+	class GumbelT : private internal::UniformSource<own_rng>
+	{
 		double mean, sigma;
-	
+		using gens = internal::UniformSource<own_rng>;
+
 	public:
-		Gumbel(double mean = 0.0, double sigma =  1.0) : mean(mean), sigma(sigma) {}
+		GumbelT(double mean = 0.0, double sigma =  1.0) : mean(mean), sigma(sigma) {}
 
 		inline void setSeed(Seed *s, bool owns_rng = false) const {
-			sunif.setSeed(s, owns_rng);
+			gens::seed_gens(s, owns_rng);
 		}
-	
+
 		inline double operator()() const {
-			return mean - sigma * std::log(-std::log(sunif()));
+			return mean - sigma * std::log(-std::log(this->unif_src()()));
 		}
 	};
-	
-	class Arcsine {
+
+	template <bool own_rng = false>
+	class ArcsineT : private internal::UniformSource<own_rng>
+	{
 		double min, max;
-	
+		using gens = internal::UniformSource<own_rng>;
+
 	public:
-		Arcsine(double min = 0.0, double max = 1.0) : min(min), max(max) {}
+		ArcsineT(double min = 0.0, double max = 1.0) : min(min), max(max) {}
 
 		inline void setSeed(Seed *s, bool owns_rng = false) const {
-			sunif.setSeed(s, owns_rng);
+			gens::seed_gens(s, owns_rng);
 		}
-	
+
 		inline double operator()() const {
 			constexpr double P = PI / 2.0;
-			double k = std::sin(sunif() * P);
+			double k = std::sin(this->unif_src()() * P);
 			return min + (max - min) * k * k;
 		}
 	};
+
+	// Shared generators (the namespace globals): what every r* function used
+	// before, and still uses unless the caller asks for thread safety.
+	using Gamma    = GammaT<false>;
+	using BetaOne  = BetaOneT<false>;
+	using Beta     = BetaT<false>;
+	using Exp      = ExpT<false>;
+	using Chisq    = ChisqT<false>;
+	using Geom     = GeomT<false>;
+	using Cauchy   = CauchyT<false>;
+	using StudentT = StudentTT<false>;
+	using Pareto   = ParetoT<false>;
+	using Frechet  = FrechetT<false>;
+	using Laplace  = LaplaceT<false>;
+	using Gumbel   = GumbelT<false>;
+	using Arcsine  = ArcsineT<false>;
+
+	// Own generators: safe to use from several threads at once, one object per
+	// thread. Gamma_parallel keeps its old name; it is now the <true> instance
+	// of the same template instead of a second copy of the same 40 lines.
+	using Gamma_parallel    = GammaT<true>;
+	using BetaOne_parallel  = BetaOneT<true>;
+	using Beta_parallel     = BetaT<true>;
+	using Exp_parallel      = ExpT<true>;
+	using Chisq_parallel    = ChisqT<true>;
+	using Geom_parallel     = GeomT<true>;
+	using Cauchy_parallel   = CauchyT<true>;
+	using StudentT_parallel = StudentTT<true>;
+	using Pareto_parallel   = ParetoT<true>;
+	using Frechet_parallel  = FrechetT<true>;
+	using Laplace_parallel  = LaplaceT<true>;
+	using Gumbel_parallel   = GumbelT<true>;
+	using Arcsine_parallel  = ArcsineT<true>;
 
 }
 
