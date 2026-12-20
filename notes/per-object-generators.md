@@ -147,3 +147,36 @@ Also open: `Gamma` with many short columns gets slower with `own` generators
 distribution object per column and a `Norm` costs ~13 us to construct. Hoisting
 the object out of the per-column loop would fix that, and would speed up the
 sequential path too.
+
+## Addendum: the race is also undefined behaviour, not just wrong numbers
+
+Built with `-fsanitize=address,undefined` and run over the distributions,
+UBSan reports, inside zigg:
+
+```
+zigg/include/zigg/header:206:49: runtime error:
+    index 4294967295 out of bounds for type 'double [128]'
+```
+
+4294967295 is `(uint32)(-1)`. Line 206 is `fn[iz] + runi() * (fn[iz-1] - fn[iz])`,
+reached only after an `if (iz == 0) return ...` guard ten lines above, so `iz - 1`
+cannot underflow in a single thread. It underflows because `iz` is a member of
+the one shared `Ziggurat` and another thread rewrote it between the guard and
+the use.
+
+Isolated across the four configurations, 12 runs each:
+
+| own_rng | parallel | cores | UBSan findings |
+|---------|----------|-------|----------------|
+| false | false | 0 | 0 |
+| true  | false | 0 | 0 |
+| true  | **true** | 2 | 0 |
+| **false** | **true** | **2** | **1** |
+
+Only the shared-generator parallel path reports, so this is not a zigg defect:
+it is the C2 race reading past the end of zigg's 128-entry tables. Giving each
+distribution its own generators removes it.
+
+A caveat on method: ASan and UBSan do not detect data races at all - that needs
+ThreadSanitizer, which was not run here. This finding surfaced only because the
+race happened to corrupt an index into a bounds-checked array.
