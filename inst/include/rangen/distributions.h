@@ -326,7 +326,28 @@ namespace rangen
 			if constexpr (std::is_scalar_v<std::decay_t<T>>)
 				return std::forward<T>(arg); // scalar: return as-is
 			else
-				return arg[i]; // vector: index into it
+				// A single value is recycled across all columns, the way the R
+				// layer's rep_len(x, ncol) defaults already do it. Without this,
+				// colRunif(4, 3, 0, 1) read min[1] and min[2] out of bounds and
+				// filled the other columns with whatever was in that memory.
+				return arg[internal::size(arg) == 1 ? 0 : i];
+		}
+
+		// Rejects a per-column argument that is neither a single value to recycle
+		// nor long enough to index: that is a caller mistake, and indexing it
+		// would be an out-of-bounds read.
+		template <typename T>
+		void checkArgLength(T &&arg, size_t ncol, const char *what)
+		{
+			if constexpr (!std::is_scalar_v<std::decay_t<T>>)
+			{
+				const size_t n = internal::size(arg);
+				if (n != 1 && n < ncol)
+					throw std::invalid_argument(
+						std::string(what) + ": each parameter must hold one value per column (" +
+						std::to_string(ncol) + ") or a single value to recycle, but one holds " +
+						std::to_string(n) + ".");
+			}
 		}
 
 				// Runs body(i) for i in [0, n) with OpenMP.
@@ -563,6 +584,10 @@ namespace rangen
     template <typename Ret, class RngFunction, class... Args>
     void colRng_into(Ret &res, size_t nrow, size_t ncol, RngFunction rngF, const bool parallel, const size_t cores, Seed *seed, Args &&...args)
     {
+		// Validate before the loop: a short parameter vector would otherwise be
+		// indexed past its end, once per column, silently.
+		(internal::checkArgLength(args, ncol, "colRng"), ...);
+
 
 		// One Seed per column. Sharing the parent across threads was an
 		// unsynchronised read-modify-write on Seed::state: threads read the
