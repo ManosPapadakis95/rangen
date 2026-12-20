@@ -579,7 +579,9 @@ namespace rangen
 		}
 
 		inline double operator()() const {
-			return mean + scale * std::pow(-std::log(this->unif_src()()), 1.0 / shape);
+			// Frechet quantile: m + s * (-log u)^(-1/shape). The exponent is
+			// negative; with +1/shape this returned Weibull(shape, scale).
+			return mean + scale * std::pow(-std::log(this->unif_src()()), -1.0 / shape);
 		}
 	};
 
