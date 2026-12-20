@@ -9,6 +9,8 @@
 #include <vector>
 #include <algorithm>
 #include <cstdint>
+#include <numeric> // std::iota - pulled in transitively by RcppArmadillo, so the
+                   // header did not compile on its own without it
 
 //[[Rcpp::depends(zigg, RcppArmadillo)]]
 
