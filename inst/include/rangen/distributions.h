@@ -158,7 +158,11 @@ namespace rangen
 		}
 
 		template <class T>
-		size_t size(T x)
+		// By const reference, not by value: copying an Rcpp vector touches R's
+		// preserve list, and size() is called from inside the parallel loop
+		// (getArg uses it to decide whether to recycle a single value), which
+		// corrupted R's PROTECT stack - "stack imbalance in '.Call'".
+		size_t size(const T &x)
 		{
 			size_t res;
 
