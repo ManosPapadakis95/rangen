@@ -28,18 +28,20 @@ rbingham <- function(n, A, seed = rangen::new.seed()) {
 # [export]
 rmvlaplace <- function(n, lam, mu, G, seed = rangen::new.seed()) {
   ## n is the sample size
-  ## lam is the parameter of the exponential distribution
-  ## m is the mean vector
+  ## lam is the rate of the exponential mixing variable (a single value)
+  ## mu is the mean vector
   ## G is a d x d covariance matrix with determinant 1
-  if (summary(det(G))[1] == 1) {
-    y <- paste("The determinant of the covariance matrix is not 1.")
-  } else {
-    d <- length(mu) ## dimensionality of the data
-    z <- rangen::Rexp(n, rate = lam, seed = seed)
-    x <- rangen::Rnorm.mat(n, d, seed = seed)
-    y <- sqrt(z) * x %*% chol(G) + rep(mu, rep(n, d)) ## the simulated sample
+  ## The test was inverted and exact: summary(det(G))[1] is det(G) itself, so the
+  ## error fired precisely when the determinant was 1 - the only valid input -
+  ## and a sample came back for every invalid one. It also returned the message
+  ## as a character string, so the caller got text where a matrix was expected.
+  if (!isTRUE(all.equal(det(G), 1))) {
+    stop("The determinant of the covariance matrix must be 1.")
   }
-  y
+  d <- length(mu) ## dimensionality of the data
+  z <- rangen::Rexp(n, rate = lam, seed = seed)
+  x <- rangen::Rnorm.mat(n, d, seed = seed)
+  sqrt(z) * x %*% chol(G) + rep(mu, rep(n, d)) ## the simulated sample
 }
 
 
