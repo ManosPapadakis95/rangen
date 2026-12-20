@@ -14,7 +14,7 @@ namespace rangen
     {
         template <class T> size_t nrow(T x);
         template <class T> size_t ncol(T x);
-        template <class T> size_t size(T x);
+        template <class T> size_t size(const T &x);
 
         template <class T>
         arma::Mat<typename std::remove_reference<typename T::value_type>::type> getArmaFrom(T x, const bool copy = true)
