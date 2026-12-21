@@ -409,7 +409,7 @@ namespace rangen
 	// from this and reach the generators through it.
 	class GammaT : protected internal::GeneratorSource<own_rng>
 	{
-		double init_shape, shape, rate, d, c, boosted_shape, inv_init_shape;
+		double shape, rate, d, c, boosted_shape, inv_init_shape;
 		bool boosted;
 
 	protected:
@@ -432,6 +432,10 @@ namespace rangen
 			{
 				boosted_shape = shape;
 				boosted = false;
+				// Only read when boosted, which is this branch's negation, so the
+				// value is never used. Set anyway: a conditionally initialised
+				// member is a trap for the next reader, and for static analysis.
+				inv_init_shape = 0.0;
 			}
 			d = boosted_shape - 1.0 / 3.0;
 			c = 1.0 / std::sqrt(9.0 * d);

@@ -445,6 +445,18 @@ namespace rangen
 			return internal::getVector<Ret>(0);
 		}
 
+		// The index generator below is uniform<integer>, whose bounds are int32_t,
+		// so a population at or above 2^31 narrows and the bounds come out wrong.
+		// Sample.int guards this at the R boundary; sample(), colSample() and
+		// rowSample() take their size from the data, so they need it here. A
+		// column of that length needs ~17 GB, but R vectors can be that long.
+		if (n > 2147483647u)
+		{
+			throw std::invalid_argument(
+				"sample: the population must be at most 2147483647 (.Machine$integer.max); got " +
+				std::to_string(n));
+		}
+
 		// R: without replacement the sample cannot be larger than the population.
 		// Without this check, the generator runs out of indices and divides by zero.
 		if (!replace && size > n)
@@ -525,6 +537,18 @@ namespace rangen
 		}
 		const size_t n = end + 1 - start;
 
+		// uniform<integer>'s bounds are int32_t. Narrow once, here, after checking
+		// that the range fits - the four call sites below were doing it
+		// implicitly, so a population at or above 2^31 silently produced wrong
+		// bounds instead of an error.
+		if (end > 2147483647u)
+		{
+			throw std::invalid_argument(
+				"sample: the population must be at most 2147483647 (.Machine$integer.max); got " +
+				std::to_string(end));
+		}
+		const int32_t lo = static_cast<int32_t>(start), hi = static_cast<int32_t>(end);
+
 		// R: sample.int(0) returns integer(0), but sample.int(0, k) with k > 0 is an error.
 		if (n == 0)
 		{
@@ -547,7 +571,7 @@ namespace rangen
 		{
 			if (thread_safe)
 			{
-				uniform<integer, true> rng(start, end);
+				uniform<integer, true> rng(lo, hi);
 				internal::set_seed(seed, rng);
 				for (size_t i = 0; i < size; ++i)
 				{
@@ -556,7 +580,7 @@ namespace rangen
 			}
 			else
 			{
-				irng_rep.set_bounds(start, end);
+				irng_rep.set_bounds(lo, hi);
 				internal::set_seed(seed, irng_rep);
 				for (size_t i = 0; i < size; ++i)
 				{
@@ -567,7 +591,7 @@ namespace rangen
 		else if (n > hash_sample_min_n && size <= n / 2)
 		{
 			// Rejection sampling; see the comment in the vector overload above.
-			uniform<integer, true> rng(start, end);
+			uniform<integer, true> rng(lo, hi);
 			internal::set_seed(seed, rng);
 			std::unordered_set<size_t> taken;
 			taken.reserve(size);
@@ -585,7 +609,7 @@ namespace rangen
 		{
 			// Partial Fisher-Yates over a LOCAL index buffer; see above for why
 			// the global irng is no longer used.
-			iUniform rng(start, end);
+			iUniform rng(lo, hi);
 			internal::set_seed(seed, rng);
 			for (size_t i = 0; i < size; ++i)
 			{
