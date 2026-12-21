@@ -120,3 +120,24 @@ with 38 new assertions in `test-parameters.R`.
 it. An infinite draw is not a draw, and it silently poisons everything
 downstream. One line in `GammaT::check_rate` reverses that choice if you
 disagree.
+
+## Addendum: the message names both parameter names
+
+The R and C++ APIs disagree on three names, which predates this change:
+
+| | R signature | C++ signature |
+|---|---|---|
+| Frechet | `lambda, mu, sigma` | `shape, mean, scale` |
+| Laplace | `mu, sigma` | `mean, sigma` |
+| Gumbel | `mu, sigma` | `mean, sigma` |
+
+So `Rfrechet(10, lambda = 0)` first reported "Frechet: shape must be > 0" - a
+parameter the caller's signature does not have. The messages now name both:
+
+```
+Frechet: lambda (shape) must be > 0 (got 0.000000)
+Laplace: mu (mean) must be a number (got nan)
+```
+
+Unifying the two vocabularies would be better, but either direction breaks
+callers, so it is left as a decision rather than made here.

@@ -345,6 +345,10 @@ namespace rangen
 	// ------------------------------------------------------------------
 	namespace internal
 	{
+		// Where the R and C++ APIs disagree on a parameter's name -
+		// Rfrechet(n, lambda, mu, sigma) in R against rfrechet(n, shape, mean,
+		// scale) in C++ - the message names both, so it matches whichever
+		// signature the caller was reading.
 		// Builds and throws the message. The checks themselves are static members of
 		// each distribution, so each one reports its own parameter names and the
 		// value the caller actually passed - a check only in GammaT would report
@@ -619,9 +623,9 @@ namespace rangen
 		double shape, mean, scale;
 		using gens = internal::UniformSource<own_rng>;
 
-		static double check_shape(double v) { if (std::isnan(v) || v <= 0.0) internal::bad_param("Frechet", "shape", "> 0", v); return v; }
-		static double check_mean (double v) { if (std::isnan(v)) internal::bad_param("Frechet", "mean", "a number", v); return v; }
-		static double check_scale(double v) { if (std::isnan(v) || v <= 0.0) internal::bad_param("Frechet", "scale", "> 0", v); return v; }
+		static double check_shape(double v) { if (std::isnan(v) || v <= 0.0) internal::bad_param("Frechet", "lambda (shape)", "> 0", v); return v; }
+		static double check_mean (double v) { if (std::isnan(v)) internal::bad_param("Frechet", "mu (mean)", "a number", v); return v; }
+		static double check_scale(double v) { if (std::isnan(v) || v <= 0.0) internal::bad_param("Frechet", "sigma (scale)", "> 0", v); return v; }
 
 	public:
 		FrechetT(double shape = 1.0, double mean = 0.0, double scale = 1.0) : shape(check_shape(shape)), mean(check_mean(mean)), scale(check_scale(scale)) {}
@@ -643,7 +647,7 @@ namespace rangen
 		double mean, sigma;
 		using gens = internal::UniformSource<own_rng>;
 
-		static double check_mean (double v) { if (std::isnan(v)) internal::bad_param("Laplace", "mean", "a number", v); return v; }
+		static double check_mean (double v) { if (std::isnan(v)) internal::bad_param("Laplace", "mu (mean)", "a number", v); return v; }
 		static double check_sigma(double v) { if (std::isnan(v) || v <= 0.0) internal::bad_param("Laplace", "sigma", "> 0", v); return v; }
 
 	public:
@@ -665,7 +669,7 @@ namespace rangen
 		double mean, sigma;
 		using gens = internal::UniformSource<own_rng>;
 
-		static double check_mean (double v) { if (std::isnan(v)) internal::bad_param("Gumbel", "mean", "a number", v); return v; }
+		static double check_mean (double v) { if (std::isnan(v)) internal::bad_param("Gumbel", "mu (mean)", "a number", v); return v; }
 		static double check_sigma(double v) { if (std::isnan(v) || v <= 0.0) internal::bad_param("Gumbel", "sigma", "> 0", v); return v; }
 
 	public:
