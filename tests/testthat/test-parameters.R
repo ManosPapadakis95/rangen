@@ -75,3 +75,17 @@ test_that("valid parameters still work after all the checks", {
   expect_length(Rgeom(10, 1, seed = new.seed(1)), 10)         # prob == 1 is valid
   expect_true(all(is.finite(Runif(100, -3, 7, seed = new.seed(1)))))
 })
+
+test_that("rbing rejects Lam that would make its rejection loop never accept", {
+  # SigACG = sqrt(1 / (1 + 2 * Lam)). A non-positive entry makes it NaN, so
+  # lratio is NaN, `log(sunif()) < NaN` is always false, and the loop never
+  # increments i - the function spun forever.
+  expect_error(rbing(20, c(-1, -2, -3), seed = new.seed(1)), "greater than -0.5")
+  expect_error(rbing(20, c(1, -2, 3), seed = new.seed(1)),   "greater than -0.5")
+  expect_error(rbing(20, c(-0.5, 0, 1), seed = new.seed(1)), "greater than -0.5")
+  expect_error(rbing(20, c(Inf, 1, 1), seed = new.seed(1)),  "finite")
+  expect_error(rbing(20, c(NaN, 1, 1), seed = new.seed(1)),  "finite")
+  # just inside the boundary, and the degenerate all-zero case, still work
+  expect_equal(dim(rbing(20, c(-0.4, 0, 1), seed = new.seed(1))), c(20L, 4L))
+  expect_equal(dim(rbing(20, c(0, 0, 0), seed = new.seed(1))), c(20L, 4L))
+})
