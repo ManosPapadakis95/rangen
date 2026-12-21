@@ -180,3 +180,42 @@ distribution its own generators removes it.
 A caveat on method: ASan and UBSan do not detect data races at all - that needs
 ThreadSanitizer, which was not run here. This finding surfaced only because the
 race happened to corrupt an index into a bounds-checked array.
+
+## Addendum 2: ThreadSanitizer
+
+A standalone harness (no R, no Rcpp - `Random.h` needs only zigg and the
+standard library) runs each distribution across threads, one `Seed` and one
+distribution object per column, exactly as `colRng` does.
+
+It uses `std::thread`, not OpenMP, on purpose. With `#pragma omp parallel for`,
+TSan reports races between code before and after the barrier - the sum loop
+against the parallel writes, the `vector<Seed>` destructor against `Seed::next`
+- because GCC's libgomp barriers are not annotated for TSan. Those are false
+positives: both stacks sit on opposite sides of a barrier. With `std::thread`,
+TSan understands `pthread_join` and the noise disappears.
+
+Shared generators, the state before this change:
+
+| variant | 2 threads | 4 threads |
+|---------|-----------|-----------|
+| Gamma | 11 | 19 |
+| Cauchy | 2 | 5 |
+
+and it names exactly the lines this note diagnosed:
+
+```
+Random.h:125,128,129  Integer_Core::setSeed   (the shared Seed* and owns_rng)
+Random.h:83,85        pcg32_random_t::next    (two threads on one stream)
+zigg/header:95,97,98,99  Ziggurat::setSeed
+zigg/header:105,111      Ziggurat::kiss / rnorm
+```
+
+Own generators, every distribution, at 2, 4 and 8 threads:
+
+| variant | races |
+|---------|-------|
+| rUniform, Gamma, BetaOne, Beta, Exp, Chisq, Geom, Cauchy, StudentT, Pareto, Frechet, Laplace, Gumbel, Arcsine | **0 / 0 / 0** |
+
+42 runs, no report. The zigg entries confirm the earlier UBSan finding from the
+other direction: the shared `Ziggurat` is written by every draw, which is why
+its `iz` could go out of range between a guard and its use.
