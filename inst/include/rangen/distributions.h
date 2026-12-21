@@ -60,7 +60,10 @@ namespace rangen
 #ifdef ARMA_VERSION_MAJOR
 			std::is_same<Rcpp::MatrixColumn<REALSXP>, T>::value ||
 			std::is_same<Rcpp::MatrixColumn<INTSXP>, T>::value ||
-			std::is_same<Rcpp::MatrixColumn<STRSXP>, T>::value ||
+			// MatrixColumn<STRSXP> was listed twice. Harmless, but the second
+			// one was probably meant to be another SEXP type - LGLSXP is the
+			// likely candidate, and adding it would be a behaviour change, so it
+			// is left out rather than guessed at.
 			std::is_same<Rcpp::MatrixColumn<STRSXP>, T>::value ||
 			std::is_same<Rcpp::MatrixRow<REALSXP>, T>::value ||
 			std::is_same<Rcpp::MatrixRow<INTSXP>, T>::value ||

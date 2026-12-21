@@ -409,44 +409,66 @@ namespace rangen
 	// from this and reach the generators through it.
 	class GammaT : protected internal::GeneratorSource<own_rng>
 	{
-		double shape, rate, d, c, boosted_shape, inv_init_shape;
-		bool boosted;
-
 	protected:
+		// Everything the draw needs that depends on the parameters. Kept apart so
+		// one Gamma object can draw for a second parameter set: BetaT needs a
+		// second gamma variate, and used to hold a whole second GammaT for it -
+		// which, once each Gamma owned a Norm, meant two Ziggurats and 15624
+		// bytes per Beta_parallel. It now holds one of these, 40 bytes.
+		struct params
+		{
+			double rate, d, c, inv_init_shape;
+			bool boosted;
+
+			params(double shape, double rate_in) : rate(1.0 / rate_in)
+			{
+				double boosted_shape;
+				if (shape < 1.0)
+				{
+					boosted_shape = shape + 1.0;
+					boosted = true;
+					inv_init_shape = 1.0 / shape; // Precompute to avoid division
+				}
+				else
+				{
+					boosted_shape = shape;
+					boosted = false;
+					// Only read when boosted, which is this branch's negation, so
+					// the value is never used. Set anyway: a conditionally
+					// initialised member is a trap for the next reader, and for
+					// static analysis.
+					inv_init_shape = 0.0;
+				}
+				d = boosted_shape - 1.0 / 3.0;
+				c = 1.0 / std::sqrt(9.0 * d);
+			}
+		};
+
 		using gens = internal::GeneratorSource<own_rng>;
+
+	private:
+		params p_;
 
 	private:
 		static double check_shape(double v) { if (!std::isfinite(v) || v <  0.0) internal::bad_param("Gamma", "shape", ">= 0", v); return v; }
 		static double check_rate (double v) { if (!std::isfinite(v) || v <= 0.0) internal::bad_param("Gamma", "rate",  "> 0",  v); return v; }
 
 	public:
-		GammaT(double shape, double rate) : shape(check_shape(shape)), rate(1.0 / check_rate(rate))
-		{
-			if (shape < 1.0)
-			{
-				boosted_shape = shape + 1.0;
-				boosted = true;
-				inv_init_shape = 1.0 / shape; // Precompute to avoid division
-			}
-			else
-			{
-				boosted_shape = shape;
-				boosted = false;
-				// Only read when boosted, which is this branch's negation, so the
-				// value is never used. Set anyway: a conditionally initialised
-				// member is a trap for the next reader, and for static analysis.
-				inv_init_shape = 0.0;
-			}
-			d = boosted_shape - 1.0 / 3.0;
-			c = 1.0 / std::sqrt(9.0 * d);
-		}
+		GammaT(double shape, double rate) : p_(check_shape(shape), check_rate(rate)) {}
 
 		inline void setSeed(Seed *s, bool owns_rng = false) const {
 			gens::seed_gens(s, owns_rng);
 		}
 
-		inline double operator()() const
+		inline double operator()() const { return draw(p_); }
+
+	protected:
+		// The Marsaglia-Tsang loop, over a given parameter set rather than the
+		// object's own. Written once; operator() passes p_, BetaT passes its own.
+		inline double draw(const params &q) const
 		{
+			const double rate = q.rate, d = q.d, c = q.c, inv_init_shape = q.inv_init_shape;
+			const bool boosted = q.boosted;
 			while (true)
 			{
 				double x = this->norm_src()();
@@ -495,23 +517,25 @@ namespace rangen
 	template <bool own_rng = false>
 	class BetaT : public BetaOneT<own_rng>
 	{
-		double beta;
-		GammaT<own_rng> beta_d;
+		// The second gamma's parameters, not a second gamma. Holding a whole
+		// GammaT here meant a second Norm once each Gamma owned one: 15624 bytes
+		// and two Ziggurat builds per Beta_parallel. Both draws come from the
+		// inherited generators, which is what they shared anyway.
+		typename GammaT<own_rng>::params beta_p;
 
 		static double check_beta(double v) { if (!std::isfinite(v) || v < 0.0) internal::bad_param("Beta", "beta", ">= 0", v); return v; }
 
 	public:
-		BetaT(double alpha, double beta) : BetaOneT<own_rng>(alpha), beta(check_beta(beta)), beta_d(GammaT<own_rng>(beta, 1.0)) {}
+		BetaT(double alpha, double beta) : BetaOneT<own_rng>(alpha), beta_p(check_beta(beta), 1.0) {}
 
 		inline void setSeed(Seed *s, bool owns_rng = false) const {
 			BetaOneT<own_rng>::setSeed(s, owns_rng);
-			beta_d.setSeed(s, owns_rng);
 		}
 
 		inline double operator()() const
 		{
 			double x = GammaT<own_rng>::operator()();
-			return x / (x + beta_d());
+			return x / (x + this->draw(beta_p));
 		}
 	};
 
