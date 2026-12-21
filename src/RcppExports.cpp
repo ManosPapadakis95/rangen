@@ -207,7 +207,7 @@ BEGIN_RCPP
 END_RCPP
 }
 // colRunif
-Rcpp::NumericMatrix colRunif(size_t nrow, size_t ncol, Rcpp::NumericVector min, Rcpp::NumericVector max, SEXP seed, const bool parallel, const size_t cores);
+Rcpp::NumericMatrix colRunif(size_t nrow, size_t ncol, Rcpp::NumericVector min, Rcpp::NumericVector max, SEXP seed, const bool parallel, const int cores);
 RcppExport SEXP _rangen_colRunif(SEXP nrowSEXP, SEXP ncolSEXP, SEXP minSEXP, SEXP maxSEXP, SEXP seedSEXP, SEXP parallelSEXP, SEXP coresSEXP) {
 BEGIN_RCPP
     Rcpp::RObject rcpp_result_gen;
@@ -218,7 +218,7 @@ BEGIN_RCPP
     Rcpp::traits::input_parameter< Rcpp::NumericVector >::type max(maxSEXP);
     Rcpp::traits::input_parameter< SEXP >::type seed(seedSEXP);
     Rcpp::traits::input_parameter< const bool >::type parallel(parallelSEXP);
-    Rcpp::traits::input_parameter< const size_t >::type cores(coresSEXP);
+    Rcpp::traits::input_parameter< const int >::type cores(coresSEXP);
     rcpp_result_gen = Rcpp::wrap(colRunif(nrow, ncol, min, max, seed, parallel, cores));
     return rcpp_result_gen;
 END_RCPP
@@ -667,7 +667,7 @@ BEGIN_RCPP
 END_RCPP
 }
 // colSample
-Rcpp::NumericMatrix colSample(Rcpp::NumericMatrix x, Rcpp::NumericVector size, Rcpp::LogicalVector replace, const bool parallel, const size_t cores, SEXP seed);
+Rcpp::NumericMatrix colSample(Rcpp::NumericMatrix x, Rcpp::NumericVector size, Rcpp::LogicalVector replace, const bool parallel, const int cores, SEXP seed);
 RcppExport SEXP _rangen_colSample(SEXP xSEXP, SEXP sizeSEXP, SEXP replaceSEXP, SEXP parallelSEXP, SEXP coresSEXP, SEXP seedSEXP) {
 BEGIN_RCPP
     Rcpp::RObject rcpp_result_gen;
@@ -676,14 +676,14 @@ BEGIN_RCPP
     Rcpp::traits::input_parameter< Rcpp::NumericVector >::type size(sizeSEXP);
     Rcpp::traits::input_parameter< Rcpp::LogicalVector >::type replace(replaceSEXP);
     Rcpp::traits::input_parameter< const bool >::type parallel(parallelSEXP);
-    Rcpp::traits::input_parameter< const size_t >::type cores(coresSEXP);
+    Rcpp::traits::input_parameter< const int >::type cores(coresSEXP);
     Rcpp::traits::input_parameter< SEXP >::type seed(seedSEXP);
     rcpp_result_gen = Rcpp::wrap(colSample(x, size, replace, parallel, cores, seed));
     return rcpp_result_gen;
 END_RCPP
 }
 // rowSample
-Rcpp::NumericMatrix rowSample(Rcpp::NumericMatrix x, Rcpp::NumericVector size, Rcpp::LogicalVector replace, const bool parallel, const size_t cores, SEXP seed);
+Rcpp::NumericMatrix rowSample(Rcpp::NumericMatrix x, Rcpp::NumericVector size, Rcpp::LogicalVector replace, const bool parallel, const int cores, SEXP seed);
 RcppExport SEXP _rangen_rowSample(SEXP xSEXP, SEXP sizeSEXP, SEXP replaceSEXP, SEXP parallelSEXP, SEXP coresSEXP, SEXP seedSEXP) {
 BEGIN_RCPP
     Rcpp::RObject rcpp_result_gen;
@@ -692,7 +692,7 @@ BEGIN_RCPP
     Rcpp::traits::input_parameter< Rcpp::NumericVector >::type size(sizeSEXP);
     Rcpp::traits::input_parameter< Rcpp::LogicalVector >::type replace(replaceSEXP);
     Rcpp::traits::input_parameter< const bool >::type parallel(parallelSEXP);
-    Rcpp::traits::input_parameter< const size_t >::type cores(coresSEXP);
+    Rcpp::traits::input_parameter< const int >::type cores(coresSEXP);
     Rcpp::traits::input_parameter< SEXP >::type seed(seedSEXP);
     rcpp_result_gen = Rcpp::wrap(rowSample(x, size, replace, parallel, cores, seed));
     return rcpp_result_gen;

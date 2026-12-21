@@ -211,15 +211,27 @@ Rcpp::NumericVector rnorm(size_t n, double mean, double sd, SEXP seed)
     return rangen::rnorm<Rcpp::NumericVector>(n, mean, sd, rng.get());
 }
 
+
+// cores arrives as a signed int so a negative value can be named in the error.
+// Converted to size_t it wraps to ~1.8e19, and num_threads() of that makes
+// libgomp abort the whole R session, which no tryCatch can intercept.
+static inline size_t checked_cores(const int cores)
+{
+    if (cores < 0)
+        throw std::invalid_argument("cores must be >= 0 (got " + std::to_string(cores) +
+                                    "); 0 means the runtime default.");
+    return static_cast<size_t>(cores);
+}
+
 //[[Rcpp::export(signature = {nrow, ncol, min = rep_len(0, ncol), max = rep_len(1, ncol), seed = new.seed(), parallel = FALSE, cores = 0})]]
-Rcpp::NumericMatrix colRunif(size_t nrow, size_t ncol, Rcpp::NumericVector min, Rcpp::NumericVector max, SEXP seed, const bool parallel, const size_t cores)
+Rcpp::NumericMatrix colRunif(size_t nrow, size_t ncol, Rcpp::NumericVector min, Rcpp::NumericVector max, SEXP seed, const bool parallel, const int cores)
 {
     Rcpp::XPtr<rangen::Seed> rng(seed);
     Rcpp::NumericMatrix RRes(nrow,ncol);
     // View over RRes's memory (copy_aux_mem = false). Relies on C++17 copy elision:
     // do NOT introduce an intermediate variable here or the alias breaks silently.
     arma::mat Res = rangen::internal::getArmaFrom(RRes, false);
-    rangen::colRng_into(Res, nrow, ncol, rangen::runif<arma::colvec>, parallel, cores, rng.get(), min, max, parallel);
+    rangen::colRng_into(Res, nrow, ncol, rangen::runif<arma::colvec>, parallel, checked_cores(cores), rng.get(), min, max, parallel);
     return RRes;
 }
 
@@ -499,17 +511,17 @@ Rcpp::NumericVector sample(Rcpp::NumericVector x, size_t size, const bool replac
 }
 
 //[[Rcpp::export(name = "colSample", signature = {x, size = rep_len(nrow(x), ncol(x)), replace = rep_len(FALSE, ncol(x)), parallel = FALSE, cores = 0, seed = new.seed()})]]
-Rcpp::NumericMatrix colSample(Rcpp::NumericMatrix x, Rcpp::NumericVector size, Rcpp::LogicalVector replace, const bool parallel, const size_t cores, SEXP seed)
+Rcpp::NumericMatrix colSample(Rcpp::NumericMatrix x, Rcpp::NumericVector size, Rcpp::LogicalVector replace, const bool parallel, const int cores, SEXP seed)
 {
     Rcpp::XPtr<rangen::Seed> rng(seed);
-    return rangen::colSample<Rcpp::NumericMatrix>(x, size, replace, parallel, cores, rng.get());
+    return rangen::colSample<Rcpp::NumericMatrix>(x, size, replace, parallel, checked_cores(cores), rng.get());
 }
 
 //[[Rcpp::export(name = "rowSample", signature = {x, size = rep_len(ncol(x), nrow(x)), replace = rep_len(FALSE, nrow(x)), parallel = FALSE, cores = 0, seed = new.seed()})]]
-Rcpp::NumericMatrix rowSample(Rcpp::NumericMatrix x, Rcpp::NumericVector size, Rcpp::LogicalVector replace, const bool parallel, const size_t cores, SEXP seed)
+Rcpp::NumericMatrix rowSample(Rcpp::NumericMatrix x, Rcpp::NumericVector size, Rcpp::LogicalVector replace, const bool parallel, const int cores, SEXP seed)
 {
     Rcpp::XPtr<rangen::Seed> rng(seed);
-    return rangen::rowSample<Rcpp::NumericMatrix>(x, size, replace, parallel, cores, rng.get());
+    return rangen::rowSample<Rcpp::NumericMatrix>(x, size, replace, parallel, checked_cores(cores), rng.get());
 }
 
 //[[Rcpp::export]]

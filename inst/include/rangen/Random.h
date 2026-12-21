@@ -273,19 +273,31 @@ namespace rangen
 		}
 	};
 
+	namespace internal
+	{
+		// Defined further down, next to the distribution classes that use it.
+		[[noreturn]] void bad_param(const char *dist, const char *param,
+		                            const char *requirement, double got);
+	}
+
 	template <>
 	class uniform<real, false> : public internal::Integer_Core
 	{
 
 		double min, max;
 
+		static double check_min(double v) { if (std::isnan(v)) internal::bad_param("Unif", "min", "a number", v); return v; }
+		// min > max silently produced draws in a reversed range; min == max is a
+		// valid degenerate case and returns that constant, as base R's runif does.
+		static double check_max(double lo, double hi) { if (std::isnan(hi) || hi < lo) internal::bad_param("Unif", "max", "not less than min", hi); return hi; }
+
 	public:
-		uniform(double min = 0.0, double max = 1.0) : min(min), max(max) {
+		uniform(double min = 0.0, double max = 1.0) : min(check_min(min)), max(check_max(min, max)) {
 		}
 
 		void set_bounds(double min, double max){
-			this->min = min; 
-			this->max = max;
+			this->min = check_min(min);
+			this->max = check_max(min, max);
 		}
 
 		inline double operator()() const
@@ -333,6 +345,17 @@ namespace rangen
 	// ------------------------------------------------------------------
 	namespace internal
 	{
+		// Builds and throws the message. The checks themselves are static members of
+		// each distribution, so each one reports its own parameter names and the
+		// value the caller actually passed - a check only in GammaT would report
+		// "shape = -0.5" for Rchisq(n, -1), which transforms df before delegating.
+		[[noreturn]] inline void bad_param(const char *dist, const char *param,
+		                                   const char *requirement, double got)
+		{
+			throw std::invalid_argument(std::string(dist) + ": " + param + " must be " +
+			                            requirement + " (got " + std::to_string(got) + ")");
+		}
+
 		struct SharedUniform
 		{
 			static const rUniform &unif_src() { return rangen::sunif; }
@@ -388,8 +411,12 @@ namespace rangen
 	protected:
 		using gens = internal::GeneratorSource<own_rng>;
 
+	private:
+		static double check_shape(double v) { if (std::isnan(v) || v <  0.0) internal::bad_param("Gamma", "shape", ">= 0", v); return v; }
+		static double check_rate (double v) { if (std::isnan(v) || v <= 0.0) internal::bad_param("Gamma", "rate",  "> 0",  v); return v; }
+
 	public:
-		GammaT(double shape, double rate) : shape(shape), rate(1.0 / rate)
+		GammaT(double shape, double rate) : shape(check_shape(shape)), rate(1.0 / check_rate(rate))
 		{
 			if (shape < 1.0)
 			{
@@ -445,8 +472,10 @@ namespace rangen
 	class BetaOneT : public GammaT<own_rng>
 	{
 
+		static double check_alpha(double v) { if (std::isnan(v) || v < 0.0) internal::bad_param("Beta", "alpha", ">= 0", v); return v; }
+
 	public:
-		BetaOneT(double alpha) : GammaT<own_rng>(alpha, 1.0) {}
+		BetaOneT(double alpha) : GammaT<own_rng>(check_alpha(alpha), 1.0) {}
 
 		inline double operator()() const
 		{
@@ -461,8 +490,10 @@ namespace rangen
 		double beta;
 		GammaT<own_rng> beta_d;
 
+		static double check_beta(double v) { if (std::isnan(v) || v < 0.0) internal::bad_param("Beta", "beta", ">= 0", v); return v; }
+
 	public:
-		BetaT(double alpha, double beta) : BetaOneT<own_rng>(alpha), beta(beta), beta_d(GammaT<own_rng>(beta, 1.0)) {}
+		BetaT(double alpha, double beta) : BetaOneT<own_rng>(alpha), beta(check_beta(beta)), beta_d(GammaT<own_rng>(beta, 1.0)) {}
 
 		inline void setSeed(Seed *s, bool owns_rng = false) const {
 			BetaOneT<own_rng>::setSeed(s, owns_rng);
@@ -479,16 +510,20 @@ namespace rangen
 	template <bool own_rng = false>
 	class ExpT : public GammaT<own_rng>
 	{
+		static double check_rate(double v) { if (std::isnan(v) || v <= 0.0) internal::bad_param("Exp", "rate", "> 0", v); return v; }
+
 	public:
-		ExpT(double rate = 1.0) : GammaT<own_rng>(1.0, rate) {}
+		ExpT(double rate = 1.0) : GammaT<own_rng>(1.0, check_rate(rate)) {}
 	};
 
 	template <bool own_rng = false>
 	class ChisqT : public GammaT<own_rng>
 	{
+		static double check_df(double v) { if (std::isnan(v) || v < 0.0) internal::bad_param("Chisq", "df", ">= 0", v); return v; }
+
 	public:
 		// rate must be 2 but Gamma divides with 1. So to undo it we need to divided first with 1 and pass it.
-		ChisqT(double df) : GammaT<own_rng>(df * 0.5, 0.5) {}
+		ChisqT(double df) : GammaT<own_rng>(check_df(df) * 0.5, 0.5) {}
 	};
 
 	template <bool own_rng = false>
@@ -497,8 +532,10 @@ namespace rangen
 		double lambda;
 		using gens = internal::UniformSource<own_rng>;
 
+		static double check_prob(double v) { if (std::isnan(v) || v <= 0.0 || v > 1.0) internal::bad_param("Geom", "prob", "in (0, 1]", v); return v; }
+
 	public:
-		GeomT(double prob) : lambda(std::log(1 - prob)) {}
+		GeomT(double prob) : lambda(std::log(1 - check_prob(prob))) {}
 
 		inline void setSeed(Seed *s, bool owns_rng = false) const {
 			gens::seed_gens(s, owns_rng);
@@ -516,8 +553,11 @@ namespace rangen
 		double location, scale;
 		using gens = internal::UniformSource<own_rng>;
 
+		static double check_location(double v) { if (std::isnan(v)) internal::bad_param("Cauchy", "location", "a number", v); return v; }
+		static double check_scale   (double v) { if (std::isnan(v) || v <= 0.0) internal::bad_param("Cauchy", "scale", "> 0", v); return v; }
+
 	public:
-		CauchyT(double location = 0.0, double scale = 1.0) : location(location), scale(scale) {}
+		CauchyT(double location = 0.0, double scale = 1.0) : location(check_location(location)), scale(check_scale(scale)) {}
 
 		inline void setSeed(Seed *s, bool owns_rng = false) const {
 			gens::seed_gens(s, owns_rng);
@@ -534,8 +574,11 @@ namespace rangen
 	{
 		double sqrt_df, ncp_sqrt_df;
 
+		static double check_df (double v) { if (std::isnan(v) || v <= 0.0) internal::bad_param("StudentT", "df", "> 0", v); return v; }
+		static double check_ncp(double v) { if (std::isnan(v)) internal::bad_param("StudentT", "ncp", "a number", v); return v; }
+
 	public:
-		StudentTT(double df, double ncp) : ChisqT<own_rng>(df), sqrt_df(std::sqrt(df)), ncp_sqrt_df(ncp * sqrt_df) {}
+		StudentTT(double df, double ncp) : ChisqT<own_rng>(check_df(df)), sqrt_df(std::sqrt(df)), ncp_sqrt_df(check_ncp(ncp) * sqrt_df) {}
 
 		inline void setSeed(Seed *s, bool owns_rng = false) const {
 			ChisqT<own_rng>::setSeed(s, owns_rng);
@@ -554,8 +597,11 @@ namespace rangen
 		double shape, scale;
 		using gens = internal::UniformSource<own_rng>;
 
+		static double check_shape(double v) { if (std::isnan(v) || v <= 0.0) internal::bad_param("Pareto", "shape", "> 0", v); return v; }
+		static double check_scale(double v) { if (std::isnan(v) || v <= 0.0) internal::bad_param("Pareto", "scale", "> 0", v); return v; }
+
 	public:
-		ParetoT(double shape = 1.0, double scale = 1.0) : shape(shape), scale(scale) {}
+		ParetoT(double shape = 1.0, double scale = 1.0) : shape(check_shape(shape)), scale(check_scale(scale)) {}
 
 		inline void setSeed(Seed *s, bool owns_rng = false) const {
 			gens::seed_gens(s, owns_rng);
@@ -573,8 +619,12 @@ namespace rangen
 		double shape, mean, scale;
 		using gens = internal::UniformSource<own_rng>;
 
+		static double check_shape(double v) { if (std::isnan(v) || v <= 0.0) internal::bad_param("Frechet", "shape", "> 0", v); return v; }
+		static double check_mean (double v) { if (std::isnan(v)) internal::bad_param("Frechet", "mean", "a number", v); return v; }
+		static double check_scale(double v) { if (std::isnan(v) || v <= 0.0) internal::bad_param("Frechet", "scale", "> 0", v); return v; }
+
 	public:
-		FrechetT(double shape = 1.0, double mean = 0.0, double scale = 1.0) : shape(shape), mean(mean), scale(scale) {}
+		FrechetT(double shape = 1.0, double mean = 0.0, double scale = 1.0) : shape(check_shape(shape)), mean(check_mean(mean)), scale(check_scale(scale)) {}
 
 		inline void setSeed(Seed *s, bool owns_rng = false) const {
 			gens::seed_gens(s, owns_rng);
@@ -593,8 +643,11 @@ namespace rangen
 		double mean, sigma;
 		using gens = internal::UniformSource<own_rng>;
 
+		static double check_mean (double v) { if (std::isnan(v)) internal::bad_param("Laplace", "mean", "a number", v); return v; }
+		static double check_sigma(double v) { if (std::isnan(v) || v <= 0.0) internal::bad_param("Laplace", "sigma", "> 0", v); return v; }
+
 	public:
-		LaplaceT(double mean = 0.0, double sigma = 1.0) : mean(mean), sigma(sigma) {}
+		LaplaceT(double mean = 0.0, double sigma = 1.0) : mean(check_mean(mean)), sigma(check_sigma(sigma)) {}
 
 		inline void setSeed(Seed *s, bool owns_rng = false) const {
 			gens::seed_gens(s, owns_rng);
@@ -612,8 +665,11 @@ namespace rangen
 		double mean, sigma;
 		using gens = internal::UniformSource<own_rng>;
 
+		static double check_mean (double v) { if (std::isnan(v)) internal::bad_param("Gumbel", "mean", "a number", v); return v; }
+		static double check_sigma(double v) { if (std::isnan(v) || v <= 0.0) internal::bad_param("Gumbel", "sigma", "> 0", v); return v; }
+
 	public:
-		GumbelT(double mean = 0.0, double sigma =  1.0) : mean(mean), sigma(sigma) {}
+		GumbelT(double mean = 0.0, double sigma =  1.0) : mean(check_mean(mean)), sigma(check_sigma(sigma)) {}
 
 		inline void setSeed(Seed *s, bool owns_rng = false) const {
 			gens::seed_gens(s, owns_rng);
@@ -630,8 +686,11 @@ namespace rangen
 		double min, max;
 		using gens = internal::UniformSource<own_rng>;
 
+		static double check_min(double v) { if (std::isnan(v)) internal::bad_param("Arcsine", "min", "a number", v); return v; }
+		static double check_max(double lo, double hi) { if (std::isnan(hi) || hi <= lo) internal::bad_param("Arcsine", "max", "greater than min", hi); return hi; }
+
 	public:
-		ArcsineT(double min = 0.0, double max = 1.0) : min(min), max(max) {}
+		ArcsineT(double min = 0.0, double max = 1.0) : min(check_min(min)), max(check_max(min, max)) {}
 
 		inline void setSeed(Seed *s, bool owns_rng = false) const {
 			gens::seed_gens(s, owns_rng);

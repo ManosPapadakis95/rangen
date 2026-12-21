@@ -337,6 +337,20 @@ namespace rangen
 				return arg[internal::size(arg) == 1 ? 0 : i];
 		}
 
+		// A thread count that cannot be real. The R exports take cores as a signed
+		// int and reject negatives, but a C++ caller can still hand us a wrapped
+		// size_t, and libgomp answers num_threads(1.8e19) by aborting the process:
+		// "libgomp: Out of memory allocating 996432413784 bytes", which no
+		// tryCatch can intercept because the whole session is gone.
+		inline void checkCores(size_t cores)
+		{
+			constexpr size_t ceiling = 4096;
+			if (cores > ceiling)
+				throw std::invalid_argument(
+					"colRng: cores must be at most " + std::to_string(ceiling) +
+					" (got " + std::to_string(cores) + "); 0 means the runtime default.");
+		}
+
 		// Rejects a per-column argument that is neither a single value to recycle
 		// nor long enough to index: that is a caller mistake, and indexing it
 		// would be an out-of-bounds read.
@@ -591,6 +605,7 @@ namespace rangen
 		// Validate before the loop: a short parameter vector would otherwise be
 		// indexed past its end, once per column, silently.
 		(internal::checkArgLength(args, ncol, "colRng"), ...);
+		internal::checkCores(cores);
 
 
 		// One Seed per column. Sharing the parent across threads was an
