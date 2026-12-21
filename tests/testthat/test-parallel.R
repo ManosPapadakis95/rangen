@@ -53,3 +53,33 @@ test_that("parallel = TRUE raises when the build has no OpenMP", {
   expect_error(colRunif(10, 2, c(0, 0), c(1, 1), seed = new.seed(1),
                         parallel = TRUE, cores = 2), "requires OpenMP")
 })
+
+test_that("every colR* export honours parallel and matches the sequential result", {
+  skip_if_not(has_openmp, "built without OpenMP")
+  v <- function(x) rep_len(x, 6)
+  specs <- list(
+    colRunif    = list(v(0), v(1)),
+    colRnorm    = list(v(0), v(1)),
+    colRbeta    = list(v(2), v(3)),
+    colRgamma   = list(v(2), v(3)),
+    colRexp     = list(v(2)),
+    colRchisq   = list(v(4)),
+    colRgeom    = list(v(0.3)),
+    colRcauchy  = list(v(0), v(1)),
+    colRt       = list(v(5), v(0)),
+    colRpareto  = list(v(3), v(2)),
+    colRfrechet = list(v(2), v(0), v(1)),
+    colRlaplace = list(v(0), v(1)),
+    colRgumbel  = list(v(0), v(1)),
+    colRarcsine = list(v(0), v(1))
+  )
+  for (nm in names(specs)) {
+    f <- get(nm); a <- specs[[nm]]
+    s <- do.call(f, c(list(400, 6), a, list(seed = new.seed(42))))
+    for (cores in c(1, 2, 4)) {
+      p <- do.call(f, c(list(400, 6), a, list(seed = new.seed(42), parallel = TRUE, cores = cores)))
+      # A per-column seed means the parallel result is the sequential one, exactly.
+      expect_identical(p, s, info = paste(nm, "cores =", cores))
+    }
+  }
+})

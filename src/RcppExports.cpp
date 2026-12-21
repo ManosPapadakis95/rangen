@@ -224,8 +224,8 @@ BEGIN_RCPP
 END_RCPP
 }
 // colRbeta
-Rcpp::NumericMatrix colRbeta(size_t nrow, size_t ncol, Rcpp::NumericVector alpha, Rcpp::NumericVector beta, SEXP seed);
-RcppExport SEXP _rangen_colRbeta(SEXP nrowSEXP, SEXP ncolSEXP, SEXP alphaSEXP, SEXP betaSEXP, SEXP seedSEXP) {
+Rcpp::NumericMatrix colRbeta(size_t nrow, size_t ncol, Rcpp::NumericVector alpha, Rcpp::NumericVector beta, SEXP seed, const bool parallel, const int cores);
+RcppExport SEXP _rangen_colRbeta(SEXP nrowSEXP, SEXP ncolSEXP, SEXP alphaSEXP, SEXP betaSEXP, SEXP seedSEXP, SEXP parallelSEXP, SEXP coresSEXP) {
 BEGIN_RCPP
     Rcpp::RObject rcpp_result_gen;
     Rcpp::RNGScope rcpp_rngScope_gen;
@@ -234,13 +234,15 @@ BEGIN_RCPP
     Rcpp::traits::input_parameter< Rcpp::NumericVector >::type alpha(alphaSEXP);
     Rcpp::traits::input_parameter< Rcpp::NumericVector >::type beta(betaSEXP);
     Rcpp::traits::input_parameter< SEXP >::type seed(seedSEXP);
-    rcpp_result_gen = Rcpp::wrap(colRbeta(nrow, ncol, alpha, beta, seed));
+    Rcpp::traits::input_parameter< const bool >::type parallel(parallelSEXP);
+    Rcpp::traits::input_parameter< const int >::type cores(coresSEXP);
+    rcpp_result_gen = Rcpp::wrap(colRbeta(nrow, ncol, alpha, beta, seed, parallel, cores));
     return rcpp_result_gen;
 END_RCPP
 }
 // colRexp
-Rcpp::NumericMatrix colRexp(size_t nrow, size_t ncol, Rcpp::NumericVector rate, SEXP seed);
-RcppExport SEXP _rangen_colRexp(SEXP nrowSEXP, SEXP ncolSEXP, SEXP rateSEXP, SEXP seedSEXP) {
+Rcpp::NumericMatrix colRexp(size_t nrow, size_t ncol, Rcpp::NumericVector rate, SEXP seed, const bool parallel, const int cores);
+RcppExport SEXP _rangen_colRexp(SEXP nrowSEXP, SEXP ncolSEXP, SEXP rateSEXP, SEXP seedSEXP, SEXP parallelSEXP, SEXP coresSEXP) {
 BEGIN_RCPP
     Rcpp::RObject rcpp_result_gen;
     Rcpp::RNGScope rcpp_rngScope_gen;
@@ -248,13 +250,15 @@ BEGIN_RCPP
     Rcpp::traits::input_parameter< size_t >::type ncol(ncolSEXP);
     Rcpp::traits::input_parameter< Rcpp::NumericVector >::type rate(rateSEXP);
     Rcpp::traits::input_parameter< SEXP >::type seed(seedSEXP);
-    rcpp_result_gen = Rcpp::wrap(colRexp(nrow, ncol, rate, seed));
+    Rcpp::traits::input_parameter< const bool >::type parallel(parallelSEXP);
+    Rcpp::traits::input_parameter< const int >::type cores(coresSEXP);
+    rcpp_result_gen = Rcpp::wrap(colRexp(nrow, ncol, rate, seed, parallel, cores));
     return rcpp_result_gen;
 END_RCPP
 }
 // colRchisq
-Rcpp::NumericMatrix colRchisq(size_t nrow, size_t ncol, Rcpp::NumericVector df, SEXP seed);
-RcppExport SEXP _rangen_colRchisq(SEXP nrowSEXP, SEXP ncolSEXP, SEXP dfSEXP, SEXP seedSEXP) {
+Rcpp::NumericMatrix colRchisq(size_t nrow, size_t ncol, Rcpp::NumericVector df, SEXP seed, const bool parallel, const int cores);
+RcppExport SEXP _rangen_colRchisq(SEXP nrowSEXP, SEXP ncolSEXP, SEXP dfSEXP, SEXP seedSEXP, SEXP parallelSEXP, SEXP coresSEXP) {
 BEGIN_RCPP
     Rcpp::RObject rcpp_result_gen;
     Rcpp::RNGScope rcpp_rngScope_gen;
@@ -262,13 +266,15 @@ BEGIN_RCPP
     Rcpp::traits::input_parameter< size_t >::type ncol(ncolSEXP);
     Rcpp::traits::input_parameter< Rcpp::NumericVector >::type df(dfSEXP);
     Rcpp::traits::input_parameter< SEXP >::type seed(seedSEXP);
-    rcpp_result_gen = Rcpp::wrap(colRchisq(nrow, ncol, df, seed));
+    Rcpp::traits::input_parameter< const bool >::type parallel(parallelSEXP);
+    Rcpp::traits::input_parameter< const int >::type cores(coresSEXP);
+    rcpp_result_gen = Rcpp::wrap(colRchisq(nrow, ncol, df, seed, parallel, cores));
     return rcpp_result_gen;
 END_RCPP
 }
 // colRgamma
-Rcpp::NumericMatrix colRgamma(size_t nrow, size_t ncol, Rcpp::NumericVector shape, Rcpp::NumericVector rate, SEXP seed);
-RcppExport SEXP _rangen_colRgamma(SEXP nrowSEXP, SEXP ncolSEXP, SEXP shapeSEXP, SEXP rateSEXP, SEXP seedSEXP) {
+Rcpp::NumericMatrix colRgamma(size_t nrow, size_t ncol, Rcpp::NumericVector shape, Rcpp::NumericVector rate, SEXP seed, const bool parallel, const int cores);
+RcppExport SEXP _rangen_colRgamma(SEXP nrowSEXP, SEXP ncolSEXP, SEXP shapeSEXP, SEXP rateSEXP, SEXP seedSEXP, SEXP parallelSEXP, SEXP coresSEXP) {
 BEGIN_RCPP
     Rcpp::RObject rcpp_result_gen;
     Rcpp::RNGScope rcpp_rngScope_gen;
@@ -277,13 +283,15 @@ BEGIN_RCPP
     Rcpp::traits::input_parameter< Rcpp::NumericVector >::type shape(shapeSEXP);
     Rcpp::traits::input_parameter< Rcpp::NumericVector >::type rate(rateSEXP);
     Rcpp::traits::input_parameter< SEXP >::type seed(seedSEXP);
-    rcpp_result_gen = Rcpp::wrap(colRgamma(nrow, ncol, shape, rate, seed));
+    Rcpp::traits::input_parameter< const bool >::type parallel(parallelSEXP);
+    Rcpp::traits::input_parameter< const int >::type cores(coresSEXP);
+    rcpp_result_gen = Rcpp::wrap(colRgamma(nrow, ncol, shape, rate, seed, parallel, cores));
     return rcpp_result_gen;
 END_RCPP
 }
 // colRgeom
-Rcpp::NumericMatrix colRgeom(size_t nrow, size_t ncol, Rcpp::NumericVector prob, SEXP seed);
-RcppExport SEXP _rangen_colRgeom(SEXP nrowSEXP, SEXP ncolSEXP, SEXP probSEXP, SEXP seedSEXP) {
+Rcpp::NumericMatrix colRgeom(size_t nrow, size_t ncol, Rcpp::NumericVector prob, SEXP seed, const bool parallel, const int cores);
+RcppExport SEXP _rangen_colRgeom(SEXP nrowSEXP, SEXP ncolSEXP, SEXP probSEXP, SEXP seedSEXP, SEXP parallelSEXP, SEXP coresSEXP) {
 BEGIN_RCPP
     Rcpp::RObject rcpp_result_gen;
     Rcpp::RNGScope rcpp_rngScope_gen;
@@ -291,13 +299,15 @@ BEGIN_RCPP
     Rcpp::traits::input_parameter< size_t >::type ncol(ncolSEXP);
     Rcpp::traits::input_parameter< Rcpp::NumericVector >::type prob(probSEXP);
     Rcpp::traits::input_parameter< SEXP >::type seed(seedSEXP);
-    rcpp_result_gen = Rcpp::wrap(colRgeom(nrow, ncol, prob, seed));
+    Rcpp::traits::input_parameter< const bool >::type parallel(parallelSEXP);
+    Rcpp::traits::input_parameter< const int >::type cores(coresSEXP);
+    rcpp_result_gen = Rcpp::wrap(colRgeom(nrow, ncol, prob, seed, parallel, cores));
     return rcpp_result_gen;
 END_RCPP
 }
 // colRcauchy
-Rcpp::NumericMatrix colRcauchy(size_t nrow, size_t ncol, Rcpp::NumericVector location, Rcpp::NumericVector scale, SEXP seed);
-RcppExport SEXP _rangen_colRcauchy(SEXP nrowSEXP, SEXP ncolSEXP, SEXP locationSEXP, SEXP scaleSEXP, SEXP seedSEXP) {
+Rcpp::NumericMatrix colRcauchy(size_t nrow, size_t ncol, Rcpp::NumericVector location, Rcpp::NumericVector scale, SEXP seed, const bool parallel, const int cores);
+RcppExport SEXP _rangen_colRcauchy(SEXP nrowSEXP, SEXP ncolSEXP, SEXP locationSEXP, SEXP scaleSEXP, SEXP seedSEXP, SEXP parallelSEXP, SEXP coresSEXP) {
 BEGIN_RCPP
     Rcpp::RObject rcpp_result_gen;
     Rcpp::RNGScope rcpp_rngScope_gen;
@@ -306,13 +316,15 @@ BEGIN_RCPP
     Rcpp::traits::input_parameter< Rcpp::NumericVector >::type location(locationSEXP);
     Rcpp::traits::input_parameter< Rcpp::NumericVector >::type scale(scaleSEXP);
     Rcpp::traits::input_parameter< SEXP >::type seed(seedSEXP);
-    rcpp_result_gen = Rcpp::wrap(colRcauchy(nrow, ncol, location, scale, seed));
+    Rcpp::traits::input_parameter< const bool >::type parallel(parallelSEXP);
+    Rcpp::traits::input_parameter< const int >::type cores(coresSEXP);
+    rcpp_result_gen = Rcpp::wrap(colRcauchy(nrow, ncol, location, scale, seed, parallel, cores));
     return rcpp_result_gen;
 END_RCPP
 }
 // colRt
-Rcpp::NumericMatrix colRt(size_t nrow, size_t ncol, Rcpp::NumericVector df, Rcpp::NumericVector ncp, SEXP seed);
-RcppExport SEXP _rangen_colRt(SEXP nrowSEXP, SEXP ncolSEXP, SEXP dfSEXP, SEXP ncpSEXP, SEXP seedSEXP) {
+Rcpp::NumericMatrix colRt(size_t nrow, size_t ncol, Rcpp::NumericVector df, Rcpp::NumericVector ncp, SEXP seed, const bool parallel, const int cores);
+RcppExport SEXP _rangen_colRt(SEXP nrowSEXP, SEXP ncolSEXP, SEXP dfSEXP, SEXP ncpSEXP, SEXP seedSEXP, SEXP parallelSEXP, SEXP coresSEXP) {
 BEGIN_RCPP
     Rcpp::RObject rcpp_result_gen;
     Rcpp::RNGScope rcpp_rngScope_gen;
@@ -321,13 +333,15 @@ BEGIN_RCPP
     Rcpp::traits::input_parameter< Rcpp::NumericVector >::type df(dfSEXP);
     Rcpp::traits::input_parameter< Rcpp::NumericVector >::type ncp(ncpSEXP);
     Rcpp::traits::input_parameter< SEXP >::type seed(seedSEXP);
-    rcpp_result_gen = Rcpp::wrap(colRt(nrow, ncol, df, ncp, seed));
+    Rcpp::traits::input_parameter< const bool >::type parallel(parallelSEXP);
+    Rcpp::traits::input_parameter< const int >::type cores(coresSEXP);
+    rcpp_result_gen = Rcpp::wrap(colRt(nrow, ncol, df, ncp, seed, parallel, cores));
     return rcpp_result_gen;
 END_RCPP
 }
 // colRpareto
-Rcpp::NumericMatrix colRpareto(size_t nrow, size_t ncol, Rcpp::NumericVector shape, Rcpp::NumericVector scale, SEXP seed);
-RcppExport SEXP _rangen_colRpareto(SEXP nrowSEXP, SEXP ncolSEXP, SEXP shapeSEXP, SEXP scaleSEXP, SEXP seedSEXP) {
+Rcpp::NumericMatrix colRpareto(size_t nrow, size_t ncol, Rcpp::NumericVector shape, Rcpp::NumericVector scale, SEXP seed, const bool parallel, const int cores);
+RcppExport SEXP _rangen_colRpareto(SEXP nrowSEXP, SEXP ncolSEXP, SEXP shapeSEXP, SEXP scaleSEXP, SEXP seedSEXP, SEXP parallelSEXP, SEXP coresSEXP) {
 BEGIN_RCPP
     Rcpp::RObject rcpp_result_gen;
     Rcpp::RNGScope rcpp_rngScope_gen;
@@ -336,13 +350,15 @@ BEGIN_RCPP
     Rcpp::traits::input_parameter< Rcpp::NumericVector >::type shape(shapeSEXP);
     Rcpp::traits::input_parameter< Rcpp::NumericVector >::type scale(scaleSEXP);
     Rcpp::traits::input_parameter< SEXP >::type seed(seedSEXP);
-    rcpp_result_gen = Rcpp::wrap(colRpareto(nrow, ncol, shape, scale, seed));
+    Rcpp::traits::input_parameter< const bool >::type parallel(parallelSEXP);
+    Rcpp::traits::input_parameter< const int >::type cores(coresSEXP);
+    rcpp_result_gen = Rcpp::wrap(colRpareto(nrow, ncol, shape, scale, seed, parallel, cores));
     return rcpp_result_gen;
 END_RCPP
 }
 // colRfrechet
-Rcpp::NumericMatrix colRfrechet(size_t nrow, size_t ncol, Rcpp::NumericVector lambda, Rcpp::NumericVector mu, Rcpp::NumericVector sigma, SEXP seed);
-RcppExport SEXP _rangen_colRfrechet(SEXP nrowSEXP, SEXP ncolSEXP, SEXP lambdaSEXP, SEXP muSEXP, SEXP sigmaSEXP, SEXP seedSEXP) {
+Rcpp::NumericMatrix colRfrechet(size_t nrow, size_t ncol, Rcpp::NumericVector lambda, Rcpp::NumericVector mu, Rcpp::NumericVector sigma, SEXP seed, const bool parallel, const int cores);
+RcppExport SEXP _rangen_colRfrechet(SEXP nrowSEXP, SEXP ncolSEXP, SEXP lambdaSEXP, SEXP muSEXP, SEXP sigmaSEXP, SEXP seedSEXP, SEXP parallelSEXP, SEXP coresSEXP) {
 BEGIN_RCPP
     Rcpp::RObject rcpp_result_gen;
     Rcpp::RNGScope rcpp_rngScope_gen;
@@ -352,13 +368,15 @@ BEGIN_RCPP
     Rcpp::traits::input_parameter< Rcpp::NumericVector >::type mu(muSEXP);
     Rcpp::traits::input_parameter< Rcpp::NumericVector >::type sigma(sigmaSEXP);
     Rcpp::traits::input_parameter< SEXP >::type seed(seedSEXP);
-    rcpp_result_gen = Rcpp::wrap(colRfrechet(nrow, ncol, lambda, mu, sigma, seed));
+    Rcpp::traits::input_parameter< const bool >::type parallel(parallelSEXP);
+    Rcpp::traits::input_parameter< const int >::type cores(coresSEXP);
+    rcpp_result_gen = Rcpp::wrap(colRfrechet(nrow, ncol, lambda, mu, sigma, seed, parallel, cores));
     return rcpp_result_gen;
 END_RCPP
 }
 // colRlaplace
-Rcpp::NumericMatrix colRlaplace(size_t nrow, size_t ncol, Rcpp::NumericVector mu, Rcpp::NumericVector sigma, SEXP seed);
-RcppExport SEXP _rangen_colRlaplace(SEXP nrowSEXP, SEXP ncolSEXP, SEXP muSEXP, SEXP sigmaSEXP, SEXP seedSEXP) {
+Rcpp::NumericMatrix colRlaplace(size_t nrow, size_t ncol, Rcpp::NumericVector mu, Rcpp::NumericVector sigma, SEXP seed, const bool parallel, const int cores);
+RcppExport SEXP _rangen_colRlaplace(SEXP nrowSEXP, SEXP ncolSEXP, SEXP muSEXP, SEXP sigmaSEXP, SEXP seedSEXP, SEXP parallelSEXP, SEXP coresSEXP) {
 BEGIN_RCPP
     Rcpp::RObject rcpp_result_gen;
     Rcpp::RNGScope rcpp_rngScope_gen;
@@ -367,13 +385,15 @@ BEGIN_RCPP
     Rcpp::traits::input_parameter< Rcpp::NumericVector >::type mu(muSEXP);
     Rcpp::traits::input_parameter< Rcpp::NumericVector >::type sigma(sigmaSEXP);
     Rcpp::traits::input_parameter< SEXP >::type seed(seedSEXP);
-    rcpp_result_gen = Rcpp::wrap(colRlaplace(nrow, ncol, mu, sigma, seed));
+    Rcpp::traits::input_parameter< const bool >::type parallel(parallelSEXP);
+    Rcpp::traits::input_parameter< const int >::type cores(coresSEXP);
+    rcpp_result_gen = Rcpp::wrap(colRlaplace(nrow, ncol, mu, sigma, seed, parallel, cores));
     return rcpp_result_gen;
 END_RCPP
 }
 // colRgumbel
-Rcpp::NumericMatrix colRgumbel(size_t nrow, size_t ncol, Rcpp::NumericVector mu, Rcpp::NumericVector sigma, SEXP seed);
-RcppExport SEXP _rangen_colRgumbel(SEXP nrowSEXP, SEXP ncolSEXP, SEXP muSEXP, SEXP sigmaSEXP, SEXP seedSEXP) {
+Rcpp::NumericMatrix colRgumbel(size_t nrow, size_t ncol, Rcpp::NumericVector mu, Rcpp::NumericVector sigma, SEXP seed, const bool parallel, const int cores);
+RcppExport SEXP _rangen_colRgumbel(SEXP nrowSEXP, SEXP ncolSEXP, SEXP muSEXP, SEXP sigmaSEXP, SEXP seedSEXP, SEXP parallelSEXP, SEXP coresSEXP) {
 BEGIN_RCPP
     Rcpp::RObject rcpp_result_gen;
     Rcpp::RNGScope rcpp_rngScope_gen;
@@ -382,13 +402,15 @@ BEGIN_RCPP
     Rcpp::traits::input_parameter< Rcpp::NumericVector >::type mu(muSEXP);
     Rcpp::traits::input_parameter< Rcpp::NumericVector >::type sigma(sigmaSEXP);
     Rcpp::traits::input_parameter< SEXP >::type seed(seedSEXP);
-    rcpp_result_gen = Rcpp::wrap(colRgumbel(nrow, ncol, mu, sigma, seed));
+    Rcpp::traits::input_parameter< const bool >::type parallel(parallelSEXP);
+    Rcpp::traits::input_parameter< const int >::type cores(coresSEXP);
+    rcpp_result_gen = Rcpp::wrap(colRgumbel(nrow, ncol, mu, sigma, seed, parallel, cores));
     return rcpp_result_gen;
 END_RCPP
 }
 // colRarcsine
-Rcpp::NumericMatrix colRarcsine(size_t nrow, size_t ncol, Rcpp::NumericVector min, Rcpp::NumericVector max, SEXP seed);
-RcppExport SEXP _rangen_colRarcsine(SEXP nrowSEXP, SEXP ncolSEXP, SEXP minSEXP, SEXP maxSEXP, SEXP seedSEXP) {
+Rcpp::NumericMatrix colRarcsine(size_t nrow, size_t ncol, Rcpp::NumericVector min, Rcpp::NumericVector max, SEXP seed, const bool parallel, const int cores);
+RcppExport SEXP _rangen_colRarcsine(SEXP nrowSEXP, SEXP ncolSEXP, SEXP minSEXP, SEXP maxSEXP, SEXP seedSEXP, SEXP parallelSEXP, SEXP coresSEXP) {
 BEGIN_RCPP
     Rcpp::RObject rcpp_result_gen;
     Rcpp::RNGScope rcpp_rngScope_gen;
@@ -397,13 +419,15 @@ BEGIN_RCPP
     Rcpp::traits::input_parameter< Rcpp::NumericVector >::type min(minSEXP);
     Rcpp::traits::input_parameter< Rcpp::NumericVector >::type max(maxSEXP);
     Rcpp::traits::input_parameter< SEXP >::type seed(seedSEXP);
-    rcpp_result_gen = Rcpp::wrap(colRarcsine(nrow, ncol, min, max, seed));
+    Rcpp::traits::input_parameter< const bool >::type parallel(parallelSEXP);
+    Rcpp::traits::input_parameter< const int >::type cores(coresSEXP);
+    rcpp_result_gen = Rcpp::wrap(colRarcsine(nrow, ncol, min, max, seed, parallel, cores));
     return rcpp_result_gen;
 END_RCPP
 }
 // colRnorm
-Rcpp::NumericMatrix colRnorm(size_t nrow, size_t ncol, Rcpp::NumericVector mean, Rcpp::NumericVector sd, SEXP seed);
-RcppExport SEXP _rangen_colRnorm(SEXP nrowSEXP, SEXP ncolSEXP, SEXP meanSEXP, SEXP sdSEXP, SEXP seedSEXP) {
+Rcpp::NumericMatrix colRnorm(size_t nrow, size_t ncol, Rcpp::NumericVector mean, Rcpp::NumericVector sd, SEXP seed, const bool parallel, const int cores);
+RcppExport SEXP _rangen_colRnorm(SEXP nrowSEXP, SEXP ncolSEXP, SEXP meanSEXP, SEXP sdSEXP, SEXP seedSEXP, SEXP parallelSEXP, SEXP coresSEXP) {
 BEGIN_RCPP
     Rcpp::RObject rcpp_result_gen;
     Rcpp::RNGScope rcpp_rngScope_gen;
@@ -412,7 +436,9 @@ BEGIN_RCPP
     Rcpp::traits::input_parameter< Rcpp::NumericVector >::type mean(meanSEXP);
     Rcpp::traits::input_parameter< Rcpp::NumericVector >::type sd(sdSEXP);
     Rcpp::traits::input_parameter< SEXP >::type seed(seedSEXP);
-    rcpp_result_gen = Rcpp::wrap(colRnorm(nrow, ncol, mean, sd, seed));
+    Rcpp::traits::input_parameter< const bool >::type parallel(parallelSEXP);
+    Rcpp::traits::input_parameter< const int >::type cores(coresSEXP);
+    rcpp_result_gen = Rcpp::wrap(colRnorm(nrow, ncol, mean, sd, seed, parallel, cores));
     return rcpp_result_gen;
 END_RCPP
 }
@@ -774,19 +800,19 @@ static const R_CallMethodDef CallEntries[] = {
     {"_rangen_rarcsine", (DL_FUNC) &_rangen_rarcsine, 4},
     {"_rangen_rnorm", (DL_FUNC) &_rangen_rnorm, 4},
     {"_rangen_colRunif", (DL_FUNC) &_rangen_colRunif, 7},
-    {"_rangen_colRbeta", (DL_FUNC) &_rangen_colRbeta, 5},
-    {"_rangen_colRexp", (DL_FUNC) &_rangen_colRexp, 4},
-    {"_rangen_colRchisq", (DL_FUNC) &_rangen_colRchisq, 4},
-    {"_rangen_colRgamma", (DL_FUNC) &_rangen_colRgamma, 5},
-    {"_rangen_colRgeom", (DL_FUNC) &_rangen_colRgeom, 4},
-    {"_rangen_colRcauchy", (DL_FUNC) &_rangen_colRcauchy, 5},
-    {"_rangen_colRt", (DL_FUNC) &_rangen_colRt, 5},
-    {"_rangen_colRpareto", (DL_FUNC) &_rangen_colRpareto, 5},
-    {"_rangen_colRfrechet", (DL_FUNC) &_rangen_colRfrechet, 6},
-    {"_rangen_colRlaplace", (DL_FUNC) &_rangen_colRlaplace, 5},
-    {"_rangen_colRgumbel", (DL_FUNC) &_rangen_colRgumbel, 5},
-    {"_rangen_colRarcsine", (DL_FUNC) &_rangen_colRarcsine, 5},
-    {"_rangen_colRnorm", (DL_FUNC) &_rangen_colRnorm, 5},
+    {"_rangen_colRbeta", (DL_FUNC) &_rangen_colRbeta, 7},
+    {"_rangen_colRexp", (DL_FUNC) &_rangen_colRexp, 6},
+    {"_rangen_colRchisq", (DL_FUNC) &_rangen_colRchisq, 6},
+    {"_rangen_colRgamma", (DL_FUNC) &_rangen_colRgamma, 7},
+    {"_rangen_colRgeom", (DL_FUNC) &_rangen_colRgeom, 6},
+    {"_rangen_colRcauchy", (DL_FUNC) &_rangen_colRcauchy, 7},
+    {"_rangen_colRt", (DL_FUNC) &_rangen_colRt, 7},
+    {"_rangen_colRpareto", (DL_FUNC) &_rangen_colRpareto, 7},
+    {"_rangen_colRfrechet", (DL_FUNC) &_rangen_colRfrechet, 8},
+    {"_rangen_colRlaplace", (DL_FUNC) &_rangen_colRlaplace, 7},
+    {"_rangen_colRgumbel", (DL_FUNC) &_rangen_colRgumbel, 7},
+    {"_rangen_colRarcsine", (DL_FUNC) &_rangen_colRarcsine, 7},
+    {"_rangen_colRnorm", (DL_FUNC) &_rangen_colRnorm, 7},
     {"_rangen_rdiri", (DL_FUNC) &_rangen_rdiri, 4},
     {"_rangen_runif_mat", (DL_FUNC) &_rangen_runif_mat, 5},
     {"_rangen_rbeta_mat", (DL_FUNC) &_rangen_rbeta_mat, 5},

@@ -37,7 +37,6 @@ namespace
 
         return static_cast<rangen::Seed::type>(value);
     }
-
     // A seed field is a full-width 64-bit value -- `state` especially, since the
     // LCG drives it across the whole range -- and a double carries only 53 bits
     // of mantissa. Hex text is therefore the only exact way to move these
@@ -77,7 +76,6 @@ namespace
 
         return out;
     }
-
     // Accepts either the hex text that `$` hands back, or a plain number for
     // convenience. Numbers keep the 2^53 ceiling, since that is the point past
     // which R cannot represent them exactly anyway.
@@ -235,159 +233,224 @@ Rcpp::NumericMatrix colRunif(size_t nrow, size_t ncol, Rcpp::NumericVector min, 
     return RRes;
 }
 
-//[[Rcpp::export(signature = {nrow, ncol, alpha, beta, seed = new.seed()})]]
-Rcpp::NumericMatrix colRbeta(size_t nrow, size_t ncol, Rcpp::NumericVector alpha, Rcpp::NumericVector beta, SEXP seed)
+//[[Rcpp::export(signature = {nrow, ncol, alpha, beta, seed = new.seed(), parallel = FALSE, cores = 0})]]
+Rcpp::NumericMatrix colRbeta(size_t nrow, size_t ncol, Rcpp::NumericVector alpha, Rcpp::NumericVector beta, SEXP seed, const bool parallel, const int cores)
 {
     Rcpp::XPtr<rangen::Seed> rng(seed);
     Rcpp::NumericMatrix RRes(nrow,ncol);
     // View over RRes's memory (copy_aux_mem = false). Relies on C++17 copy elision:
     // do NOT introduce an intermediate variable here or the alias breaks silently.
     arma::mat Res = rangen::internal::getArmaFrom(RRes, false);
-    rangen::colRng_into(Res, nrow, ncol, rangen::rbeta<arma::colvec>, false, 0, rng.get(), alpha, beta);
+    // The generator has to be chosen at run time, so both instantiations
+    // are named: <true> owns its generators, <false> shares the globals.
+    if (parallel)
+        rangen::colRng_into(Res, nrow, ncol, rangen::rbeta<arma::colvec, true>, true, checked_cores(cores), rng.get(), alpha, beta);
+    else
+        rangen::colRng_into(Res, nrow, ncol, rangen::rbeta<arma::colvec, false>, false, 0, rng.get(), alpha, beta);
     return RRes;
 }
 
-//[[Rcpp::export(signature = {nrow, ncol, rate = rep_len(1, ncol), seed = new.seed()})]]
-Rcpp::NumericMatrix colRexp(size_t nrow, size_t ncol, Rcpp::NumericVector rate, SEXP seed)
+//[[Rcpp::export(signature = {nrow, ncol, rate = rep_len(1, ncol), seed = new.seed(), parallel = FALSE, cores = 0})]]
+Rcpp::NumericMatrix colRexp(size_t nrow, size_t ncol, Rcpp::NumericVector rate, SEXP seed, const bool parallel, const int cores)
 {
     Rcpp::XPtr<rangen::Seed> rng(seed);
     Rcpp::NumericMatrix RRes(nrow,ncol);
     // View over RRes's memory (copy_aux_mem = false). Relies on C++17 copy elision:
     // do NOT introduce an intermediate variable here or the alias breaks silently.
     arma::mat Res = rangen::internal::getArmaFrom(RRes, false);
-    rangen::colRng_into(Res, nrow, ncol, rangen::rexp<arma::colvec>, false, 0, rng.get(), rate);
+    // The generator has to be chosen at run time, so both instantiations
+    // are named: <true> owns its generators, <false> shares the globals.
+    if (parallel)
+        rangen::colRng_into(Res, nrow, ncol, rangen::rexp<arma::colvec, true>, true, checked_cores(cores), rng.get(), rate);
+    else
+        rangen::colRng_into(Res, nrow, ncol, rangen::rexp<arma::colvec, false>, false, 0, rng.get(), rate);
     return RRes;
 }
 
-//[[Rcpp::export(signature = {nrow, ncol, df, seed = new.seed()})]]
-Rcpp::NumericMatrix colRchisq(size_t nrow, size_t ncol, Rcpp::NumericVector df, SEXP seed)
+//[[Rcpp::export(signature = {nrow, ncol, df, seed = new.seed(), parallel = FALSE, cores = 0})]]
+Rcpp::NumericMatrix colRchisq(size_t nrow, size_t ncol, Rcpp::NumericVector df, SEXP seed, const bool parallel, const int cores)
 {
     Rcpp::XPtr<rangen::Seed> rng(seed);
     Rcpp::NumericMatrix RRes(nrow,ncol);
     // View over RRes's memory (copy_aux_mem = false). Relies on C++17 copy elision:
     // do NOT introduce an intermediate variable here or the alias breaks silently.
     arma::mat Res = rangen::internal::getArmaFrom(RRes, false);
-    rangen::colRng_into(Res, nrow, ncol, rangen::rchisq<arma::colvec>, false, 0, rng.get(), df);
+    // The generator has to be chosen at run time, so both instantiations
+    // are named: <true> owns its generators, <false> shares the globals.
+    if (parallel)
+        rangen::colRng_into(Res, nrow, ncol, rangen::rchisq<arma::colvec, true>, true, checked_cores(cores), rng.get(), df);
+    else
+        rangen::colRng_into(Res, nrow, ncol, rangen::rchisq<arma::colvec, false>, false, 0, rng.get(), df);
     return RRes;
 }
 
-//[[Rcpp::export(signature = {nrow, ncol, shape, rate = rep_len(1, ncol), seed = new.seed()})]]
-Rcpp::NumericMatrix colRgamma(size_t nrow, size_t ncol, Rcpp::NumericVector shape, Rcpp::NumericVector rate, SEXP seed)
+//[[Rcpp::export(signature = {nrow, ncol, shape, rate = rep_len(1, ncol), seed = new.seed(), parallel = FALSE, cores = 0})]]
+Rcpp::NumericMatrix colRgamma(size_t nrow, size_t ncol, Rcpp::NumericVector shape, Rcpp::NumericVector rate, SEXP seed, const bool parallel, const int cores)
 {
     Rcpp::XPtr<rangen::Seed> rng(seed);
     Rcpp::NumericMatrix RRes(nrow,ncol);
     // View over RRes's memory (copy_aux_mem = false). Relies on C++17 copy elision:
     // do NOT introduce an intermediate variable here or the alias breaks silently.
     arma::mat Res = rangen::internal::getArmaFrom(RRes, false);
-    rangen::colRng_into(Res, nrow, ncol, rangen::rgamma<arma::colvec>, false, 0, rng.get(), shape, rate);
+    // The generator has to be chosen at run time, so both instantiations
+    // are named: <true> owns its generators, <false> shares the globals.
+    if (parallel)
+        rangen::colRng_into(Res, nrow, ncol, rangen::rgamma<arma::colvec, true>, true, checked_cores(cores), rng.get(), shape, rate);
+    else
+        rangen::colRng_into(Res, nrow, ncol, rangen::rgamma<arma::colvec, false>, false, 0, rng.get(), shape, rate);
     return RRes;
 }
 
-//[[Rcpp::export(signature = {nrow, ncol, prob, seed = new.seed()})]]
-Rcpp::NumericMatrix colRgeom(size_t nrow, size_t ncol, Rcpp::NumericVector prob, SEXP seed)
+//[[Rcpp::export(signature = {nrow, ncol, prob, seed = new.seed(), parallel = FALSE, cores = 0})]]
+Rcpp::NumericMatrix colRgeom(size_t nrow, size_t ncol, Rcpp::NumericVector prob, SEXP seed, const bool parallel, const int cores)
 {
     Rcpp::XPtr<rangen::Seed> rng(seed);
     Rcpp::NumericMatrix RRes(nrow,ncol);
     // View over RRes's memory (copy_aux_mem = false). Relies on C++17 copy elision:
     // do NOT introduce an intermediate variable here or the alias breaks silently.
     arma::mat Res = rangen::internal::getArmaFrom(RRes, false);
-    rangen::colRng_into(Res, nrow, ncol, rangen::rgeom<arma::colvec>, false, 0, rng.get(), prob);
+    // The generator has to be chosen at run time, so both instantiations
+    // are named: <true> owns its generators, <false> shares the globals.
+    if (parallel)
+        rangen::colRng_into(Res, nrow, ncol, rangen::rgeom<arma::colvec, true>, true, checked_cores(cores), rng.get(), prob);
+    else
+        rangen::colRng_into(Res, nrow, ncol, rangen::rgeom<arma::colvec, false>, false, 0, rng.get(), prob);
     return RRes;
 }
 
-//[[Rcpp::export(signature = {nrow, ncol, location = rep_len(0, ncol), scale = rep_len(1, ncol), seed = new.seed()})]]
-Rcpp::NumericMatrix colRcauchy(size_t nrow, size_t ncol, Rcpp::NumericVector location, Rcpp::NumericVector scale, SEXP seed)
+//[[Rcpp::export(signature = {nrow, ncol, location = rep_len(0, ncol), scale = rep_len(1, ncol), seed = new.seed(), parallel = FALSE, cores = 0})]]
+Rcpp::NumericMatrix colRcauchy(size_t nrow, size_t ncol, Rcpp::NumericVector location, Rcpp::NumericVector scale, SEXP seed, const bool parallel, const int cores)
 {
     Rcpp::XPtr<rangen::Seed> rng(seed);
     Rcpp::NumericMatrix RRes(nrow,ncol);
     // View over RRes's memory (copy_aux_mem = false). Relies on C++17 copy elision:
     // do NOT introduce an intermediate variable here or the alias breaks silently.
     arma::mat Res = rangen::internal::getArmaFrom(RRes, false);
-    rangen::colRng_into(Res, nrow, ncol, rangen::rcauchy<arma::colvec>, false, 0, rng.get(), location, scale);
+    // The generator has to be chosen at run time, so both instantiations
+    // are named: <true> owns its generators, <false> shares the globals.
+    if (parallel)
+        rangen::colRng_into(Res, nrow, ncol, rangen::rcauchy<arma::colvec, true>, true, checked_cores(cores), rng.get(), location, scale);
+    else
+        rangen::colRng_into(Res, nrow, ncol, rangen::rcauchy<arma::colvec, false>, false, 0, rng.get(), location, scale);
     return RRes;
 }
 
-//[[Rcpp::export(signature = {nrow, ncol, df, ncp, seed = new.seed()})]]
-Rcpp::NumericMatrix colRt(size_t nrow, size_t ncol, Rcpp::NumericVector df, Rcpp::NumericVector ncp, SEXP seed)
+//[[Rcpp::export(signature = {nrow, ncol, df, ncp, seed = new.seed(), parallel = FALSE, cores = 0})]]
+Rcpp::NumericMatrix colRt(size_t nrow, size_t ncol, Rcpp::NumericVector df, Rcpp::NumericVector ncp, SEXP seed, const bool parallel, const int cores)
 {
     Rcpp::XPtr<rangen::Seed> rng(seed);
     Rcpp::NumericMatrix RRes(nrow,ncol);
     // View over RRes's memory (copy_aux_mem = false). Relies on C++17 copy elision:
     // do NOT introduce an intermediate variable here or the alias breaks silently.
     arma::mat Res = rangen::internal::getArmaFrom(RRes, false);
-    rangen::colRng_into(Res, nrow, ncol, rangen::rt<arma::colvec>, false, 0, rng.get(), df, ncp);
+    // The generator has to be chosen at run time, so both instantiations
+    // are named: <true> owns its generators, <false> shares the globals.
+    if (parallel)
+        rangen::colRng_into(Res, nrow, ncol, rangen::rt<arma::colvec, true>, true, checked_cores(cores), rng.get(), df, ncp);
+    else
+        rangen::colRng_into(Res, nrow, ncol, rangen::rt<arma::colvec, false>, false, 0, rng.get(), df, ncp);
     return RRes;
 }
 
-//[[Rcpp::export(signature = {nrow, ncol, shape = rep_len(1, ncol), scale = rep_len(1, ncol), seed = new.seed()})]]
-Rcpp::NumericMatrix colRpareto(size_t nrow, size_t ncol, Rcpp::NumericVector shape, Rcpp::NumericVector scale, SEXP seed)
+//[[Rcpp::export(signature = {nrow, ncol, shape = rep_len(1, ncol), scale = rep_len(1, ncol), seed = new.seed(), parallel = FALSE, cores = 0})]]
+Rcpp::NumericMatrix colRpareto(size_t nrow, size_t ncol, Rcpp::NumericVector shape, Rcpp::NumericVector scale, SEXP seed, const bool parallel, const int cores)
 {
     Rcpp::XPtr<rangen::Seed> rng(seed);
     Rcpp::NumericMatrix RRes(nrow,ncol);
     // View over RRes's memory (copy_aux_mem = false). Relies on C++17 copy elision:
     // do NOT introduce an intermediate variable here or the alias breaks silently.
     arma::mat Res = rangen::internal::getArmaFrom(RRes, false);
-    rangen::colRng_into(Res, nrow, ncol, rangen::rpareto<arma::colvec>, false, 0, rng.get(), shape, scale);
+    // The generator has to be chosen at run time, so both instantiations
+    // are named: <true> owns its generators, <false> shares the globals.
+    if (parallel)
+        rangen::colRng_into(Res, nrow, ncol, rangen::rpareto<arma::colvec, true>, true, checked_cores(cores), rng.get(), shape, scale);
+    else
+        rangen::colRng_into(Res, nrow, ncol, rangen::rpareto<arma::colvec, false>, false, 0, rng.get(), shape, scale);
     return RRes;
 }
 
-//[[Rcpp::export(signature = {nrow, ncol, lambda = rep_len(1, ncol), mu = rep_len(0, ncol), sigma = rep_len(1, ncol), seed = new.seed()})]]
-Rcpp::NumericMatrix colRfrechet(size_t nrow, size_t ncol, Rcpp::NumericVector lambda, Rcpp::NumericVector mu, Rcpp::NumericVector sigma, SEXP seed)
+//[[Rcpp::export(signature = {nrow, ncol, lambda = rep_len(1, ncol), mu = rep_len(0, ncol), sigma = rep_len(1, ncol), seed = new.seed(), parallel = FALSE, cores = 0})]]
+Rcpp::NumericMatrix colRfrechet(size_t nrow, size_t ncol, Rcpp::NumericVector lambda, Rcpp::NumericVector mu, Rcpp::NumericVector sigma, SEXP seed, const bool parallel, const int cores)
 {
     Rcpp::XPtr<rangen::Seed> rng(seed);
     Rcpp::NumericMatrix RRes(nrow,ncol);
     // View over RRes's memory (copy_aux_mem = false). Relies on C++17 copy elision:
     // do NOT introduce an intermediate variable here or the alias breaks silently.
     arma::mat Res = rangen::internal::getArmaFrom(RRes, false);
-    rangen::colRng_into(Res, nrow, ncol, rangen::rfrechet<arma::colvec>, false, 0, rng.get(), lambda, mu, sigma);
+    // The generator has to be chosen at run time, so both instantiations
+    // are named: <true> owns its generators, <false> shares the globals.
+    if (parallel)
+        rangen::colRng_into(Res, nrow, ncol, rangen::rfrechet<arma::colvec, true>, true, checked_cores(cores), rng.get(), lambda, mu, sigma);
+    else
+        rangen::colRng_into(Res, nrow, ncol, rangen::rfrechet<arma::colvec, false>, false, 0, rng.get(), lambda, mu, sigma);
     return RRes;
 }
 
-//[[Rcpp::export(signature = {nrow, ncol, mu = rep_len(0, ncol), sigma = rep_len(1, ncol), seed = new.seed()})]]
-Rcpp::NumericMatrix colRlaplace(size_t nrow, size_t ncol, Rcpp::NumericVector mu, Rcpp::NumericVector sigma, SEXP seed)
+//[[Rcpp::export(signature = {nrow, ncol, mu = rep_len(0, ncol), sigma = rep_len(1, ncol), seed = new.seed(), parallel = FALSE, cores = 0})]]
+Rcpp::NumericMatrix colRlaplace(size_t nrow, size_t ncol, Rcpp::NumericVector mu, Rcpp::NumericVector sigma, SEXP seed, const bool parallel, const int cores)
 {
     Rcpp::XPtr<rangen::Seed> rng(seed);
     Rcpp::NumericMatrix RRes(nrow,ncol);
     // View over RRes's memory (copy_aux_mem = false). Relies on C++17 copy elision:
     // do NOT introduce an intermediate variable here or the alias breaks silently.
     arma::mat Res = rangen::internal::getArmaFrom(RRes, false);
-    rangen::colRng_into(Res, nrow, ncol, rangen::rlaplace<arma::colvec>, false, 0, rng.get(), mu, sigma);
+    // The generator has to be chosen at run time, so both instantiations
+    // are named: <true> owns its generators, <false> shares the globals.
+    if (parallel)
+        rangen::colRng_into(Res, nrow, ncol, rangen::rlaplace<arma::colvec, true>, true, checked_cores(cores), rng.get(), mu, sigma);
+    else
+        rangen::colRng_into(Res, nrow, ncol, rangen::rlaplace<arma::colvec, false>, false, 0, rng.get(), mu, sigma);
     return RRes;
 }
 
-//[[Rcpp::export(signature = {nrow, ncol, mu = rep_len(0, ncol), sigma = rep_len(1, ncol), seed = new.seed()})]]
-Rcpp::NumericMatrix colRgumbel(size_t nrow, size_t ncol, Rcpp::NumericVector mu, Rcpp::NumericVector sigma, SEXP seed)
+//[[Rcpp::export(signature = {nrow, ncol, mu = rep_len(0, ncol), sigma = rep_len(1, ncol), seed = new.seed(), parallel = FALSE, cores = 0})]]
+Rcpp::NumericMatrix colRgumbel(size_t nrow, size_t ncol, Rcpp::NumericVector mu, Rcpp::NumericVector sigma, SEXP seed, const bool parallel, const int cores)
 {
     Rcpp::XPtr<rangen::Seed> rng(seed);
     Rcpp::NumericMatrix RRes(nrow,ncol);
     // View over RRes's memory (copy_aux_mem = false). Relies on C++17 copy elision:
     // do NOT introduce an intermediate variable here or the alias breaks silently.
     arma::mat Res = rangen::internal::getArmaFrom(RRes, false);
-    rangen::colRng_into(Res, nrow, ncol, rangen::rgumbel<arma::colvec>, false, 0, rng.get(), mu, sigma);
+    // The generator has to be chosen at run time, so both instantiations
+    // are named: <true> owns its generators, <false> shares the globals.
+    if (parallel)
+        rangen::colRng_into(Res, nrow, ncol, rangen::rgumbel<arma::colvec, true>, true, checked_cores(cores), rng.get(), mu, sigma);
+    else
+        rangen::colRng_into(Res, nrow, ncol, rangen::rgumbel<arma::colvec, false>, false, 0, rng.get(), mu, sigma);
     return RRes;
 }
 
-//[[Rcpp::export(signature = {nrow, ncol, min = rep_len(0, ncol), max = rep_len(1, ncol), seed = new.seed()})]]
-Rcpp::NumericMatrix colRarcsine(size_t nrow, size_t ncol, Rcpp::NumericVector min, Rcpp::NumericVector max, SEXP seed)
+//[[Rcpp::export(signature = {nrow, ncol, min = rep_len(0, ncol), max = rep_len(1, ncol), seed = new.seed(), parallel = FALSE, cores = 0})]]
+Rcpp::NumericMatrix colRarcsine(size_t nrow, size_t ncol, Rcpp::NumericVector min, Rcpp::NumericVector max, SEXP seed, const bool parallel, const int cores)
 {
     Rcpp::XPtr<rangen::Seed> rng(seed);
     Rcpp::NumericMatrix RRes(nrow,ncol);
     // View over RRes's memory (copy_aux_mem = false). Relies on C++17 copy elision:
     // do NOT introduce an intermediate variable here or the alias breaks silently.
     arma::mat Res = rangen::internal::getArmaFrom(RRes, false);
-    rangen::colRng_into(Res, nrow, ncol, rangen::rarcsine<arma::colvec>, false, 0, rng.get(), min, max);
+    // The generator has to be chosen at run time, so both instantiations
+    // are named: <true> owns its generators, <false> shares the globals.
+    if (parallel)
+        rangen::colRng_into(Res, nrow, ncol, rangen::rarcsine<arma::colvec, true>, true, checked_cores(cores), rng.get(), min, max);
+    else
+        rangen::colRng_into(Res, nrow, ncol, rangen::rarcsine<arma::colvec, false>, false, 0, rng.get(), min, max);
     return RRes;
 }
 
-//[[Rcpp::export(signature = {nrow, ncol, mean = rep_len(0, ncol), sd = rep_len(1, ncol), seed = new.seed()})]]
-Rcpp::NumericMatrix colRnorm(size_t nrow, size_t ncol, Rcpp::NumericVector mean, Rcpp::NumericVector sd, SEXP seed)
+//[[Rcpp::export(signature = {nrow, ncol, mean = rep_len(0, ncol), sd = rep_len(1, ncol), seed = new.seed(), parallel = FALSE, cores = 0})]]
+Rcpp::NumericMatrix colRnorm(size_t nrow, size_t ncol, Rcpp::NumericVector mean, Rcpp::NumericVector sd, SEXP seed, const bool parallel, const int cores)
 {
     Rcpp::XPtr<rangen::Seed> rng(seed);
     Rcpp::NumericMatrix RRes(nrow,ncol);
     // View over RRes's memory (copy_aux_mem = false). Relies on C++17 copy elision:
     // do NOT introduce an intermediate variable here or the alias breaks silently.
     arma::mat Res = rangen::internal::getArmaFrom(RRes, false);
-    rangen::colRng_into(Res, nrow, ncol, rangen::rnorm<arma::colvec>, false, 0, rng.get(), mean, sd);
+    // The generator has to be chosen at run time, so both instantiations
+    // are named: <true> owns its generators, <false> shares the globals.
+    if (parallel)
+        rangen::colRng_into(Res, nrow, ncol, rangen::rnorm<arma::colvec, true>, true, checked_cores(cores), rng.get(), mean, sd);
+    else
+        rangen::colRng_into(Res, nrow, ncol, rangen::rnorm<arma::colvec, false>, false, 0, rng.get(), mean, sd);
     return RRes;
 }
 

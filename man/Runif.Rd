@@ -82,26 +82,29 @@ Rarcsine.mat(nrow, ncol, min = 0, max = 1, seed = new.seed())
 Rnorm.mat(nrow, ncol, mean = 0, sd = 1, seed = new.seed())
 colRunif(nrow, ncol, min = rep_len(0, ncol), max = rep_len(1, ncol),
   seed = new.seed(), parallel = FALSE, cores = 0)
-colRbeta(nrow, ncol, alpha, beta, seed = new.seed())
-colRexp(nrow, ncol, rate = rep_len(1, ncol), seed = new.seed())
-colRchisq(nrow, ncol, df, seed = new.seed())
-colRgamma(nrow, ncol, shape, rate = rep_len(1, ncol), seed = new.seed())
-colRgeom(nrow, ncol, prob, seed = new.seed())
+colRbeta(nrow, ncol, alpha, beta, seed = new.seed(), parallel = FALSE,
+  cores = 0)
+colRexp(nrow, ncol, rate = rep_len(1, ncol), seed = new.seed(),
+  parallel = FALSE, cores = 0)
+colRchisq(nrow, ncol, df, seed = new.seed(), parallel = FALSE, cores = 0)
+colRgamma(nrow, ncol, shape, rate = rep_len(1, ncol), seed = new.seed(),
+  parallel = FALSE, cores = 0)
+colRgeom(nrow, ncol, prob, seed = new.seed(), parallel = FALSE, cores = 0)
 colRcauchy(nrow, ncol, location = rep_len(0, ncol), scale = rep_len(1, ncol),
-  seed = new.seed())
-colRt(nrow, ncol, df, ncp, seed = new.seed())
+  seed = new.seed(), parallel = FALSE, cores = 0)
+colRt(nrow, ncol, df, ncp, seed = new.seed(), parallel = FALSE, cores = 0)
 colRpareto(nrow, ncol, shape = rep_len(1, ncol), scale = rep_len(1, ncol),
-  seed = new.seed())
+  seed = new.seed(), parallel = FALSE, cores = 0)
 colRfrechet(nrow, ncol, lambda = rep_len(1, ncol), mu = rep_len(0, ncol),
-  sigma = rep_len(1, ncol), seed = new.seed())
+  sigma = rep_len(1, ncol), seed = new.seed(), parallel = FALSE, cores = 0)
 colRlaplace(nrow, ncol, mu = rep_len(0, ncol), sigma = rep_len(1, ncol),
-  seed = new.seed())
+  seed = new.seed(), parallel = FALSE, cores = 0)
 colRgumbel(nrow, ncol, mu = rep_len(0, ncol), sigma = rep_len(1, ncol),
-  seed = new.seed())
+  seed = new.seed(), parallel = FALSE, cores = 0)
 colRarcsine(nrow, ncol, min = rep_len(0, ncol), max = rep_len(1, ncol),
-  seed = new.seed())
+  seed = new.seed(), parallel = FALSE, cores = 0)
 colRnorm(nrow, ncol, mean = rep_len(0, ncol), sd = rep_len(1, ncol),
-  seed = new.seed())
+  seed = new.seed(), parallel = FALSE, cores = 0)
 new.seed(seed = NULL)
 \method{print}{seed}(x, \dots)
 }
@@ -159,10 +162,22 @@ For all other functions: a seed object created by \code{new.seed}.
 To reproduce results, pass \code{new.seed(x)} with the same \code{x}.
 }
 \item{parallel}{
-\code{colRunif} only: should the columns be generated in parallel in C++? TRUE or FALSE.
+\code{colR*} functions only: should the columns be generated in parallel in C++?
+TRUE or FALSE. Each column is given its own seed derived from \code{seed}, so a
+parallel draw reproduces exactly and equals the sequential result for the same
+seed, at any number of threads.
+
+Worth it from about 10,000 rows upward, where it measured 1.6 to 1.9 times
+faster on two cores for every distribution. Below that the gain is small, and
+for \code{colRnorm}, \code{colRgamma}, \code{colRbeta}, \code{colRexp},
+\code{colRchisq} and \code{colRt} it is slightly negative, because each column
+builds its own Ziggurat tables. The difference there is tens of microseconds.
+
+Raises an error if the package was built without OpenMP, rather than running on
+one thread and leaving you to believe otherwise.
 }
 \item{cores}{
-\code{colRunif} only: number of cores to use when \code{parallel = TRUE}.
+\code{colR*} functions only: number of cores to use when \code{parallel = TRUE}.
 Default value is 0, which uses the OpenMP default number of threads.
 }
 \item{mean}{
