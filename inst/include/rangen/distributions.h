@@ -372,6 +372,15 @@ namespace rangen
 		template <class Body>
 		void parallel_for(size_t n, size_t cores, Body &&body)
 		{
+#ifndef _OPENMP
+			// Built without OpenMP, so this loop would run on one thread anyway.
+			// Say so rather than pretending: a caller who asked for parallel work
+			// should know it is not happening. Every parallel path goes through
+			// here, so this one check covers colRng, colSample and rowSample.
+			throw std::invalid_argument(
+				"parallel = TRUE requires OpenMP, which this build of rangen does not have. "
+				"Use parallel = FALSE.");
+#endif
 			std::exception_ptr eptr = nullptr;
 			std::atomic<bool> failed{false};
 

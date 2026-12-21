@@ -63,6 +63,11 @@ test_that("every form validates, not just the vector one", {
 })
 
 test_that("the parallel path surfaces the error instead of hanging", {
+  skip_if_not(tryCatch({
+    rangen::colRunif(2, 2, c(0, 0), c(1, 1), seed = rangen::new.seed(1),
+                     parallel = TRUE, cores = 2); TRUE
+  }, error = function(e) !grepl("requires OpenMP", conditionMessage(e))),
+  "built without OpenMP")
   expect_error(colRunif(10, 3, rep(NaN, 3), rep(1, 3), seed = new.seed(1),
                         parallel = TRUE, cores = 2), "Unif: min")
   expect_error(colRunif(10, 3, rep(5, 3), rep(3, 3), seed = new.seed(1),
