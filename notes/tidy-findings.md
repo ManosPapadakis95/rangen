@@ -77,3 +77,26 @@ Worth being plain: of 21 warnings, 19 were in two mechanical groups and the
 genuinely useful finding was one dead member plus one unguarded narrowing. That
 matches the low yield predicted for a template-heavy Rcpp/Armadillo codebase -
 clang-tidy earned its run here, but it is not where the serious bugs came from.
+
+## Addendum: the two branch-clone warnings are fixed too
+
+They were left as cosmetic at first; collapsing them turned out to be a plain
+deletion rather than a rewrite, so there was no reason not to.
+
+```cpp
+// before - inside the else of is_arma_vec<T>
+else if constexpr (is_rcpp_vec<T>)                     { res = T(size); }
+else if constexpr (!is_arma_vec<T> && !is_rcpp_vec<T>) { res = T(size); }
+
+// after
+else                                                   { res = T(size); }
+```
+
+Inside that `else`, `!is_arma_vec<T>` already holds, so the two conditions were
+`is_rcpp_vec<T>` and `!is_rcpp_vec<T>`: exhaustive, with identical bodies. The
+requirement on `T` is unchanged - the third branch already needed `T(size)` to
+compile - so nothing is relaxed or tightened. Same in `getMatrix`.
+
+```
+clang-tidy warnings from this package's own files: 0
+```

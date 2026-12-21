@@ -201,12 +201,11 @@ namespace rangen
 					res = T(size, arma::fill::none);
 				}
 			}
-			else if constexpr (is_rcpp_vec<T>)
+			else
 			{
-				res = T(size);
-			}
-			else if constexpr (!is_arma_vec<T> && !is_rcpp_vec<T>)
-			{
+				// Rcpp vectors and anything else: both construct from the size,
+				// and this branch already implies !is_arma_vec<T>, so the two
+				// cases it used to be split into were exhaustive and identical.
 				res = T(size);
 			}
 			return res;
@@ -232,12 +231,10 @@ namespace rangen
 					res = T(nrow, ncol, arma::fill::none);
 				}
 			}
-			else if constexpr (is_rcpp_mat<T>)
+			else
 			{
-				res = T(nrow, ncol);
-			}
-			else if constexpr (!is_arma_mat<T> && !is_rcpp_mat<T>)
-			{
+				// As in getVector: Rcpp matrices and anything else construct the
+				// same way, and this branch already implies !is_arma_mat<T>.
 				res = T(nrow, ncol);
 			}
 			return res;
