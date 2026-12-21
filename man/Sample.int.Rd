@@ -42,7 +42,7 @@ Default value is 0, which uses the OpenMP default number of threads.
 }
 \item{seed}{
 A seed object created by \code{\link{new.seed}}. To reproduce results, pass
-\code{new.seed(x)} with the same \code{x}. Not supported by the parallel versions.
+\code{new.seed(x)} with the same \code{x}.
 }
 }
 
@@ -57,7 +57,10 @@ These functions provide flexible sampling utilities similar in purpose to R's ba
 }
 
 All functions support sampling with or without replacement.
-Parallel versions do not support seeding.
+
+\code{colSample} and \code{rowSample} reject \code{parallel = TRUE}: their result is an
+\code{Rcpp} matrix, whose allocation is not thread safe, so they raise an error rather
+than risk corrupting it.
 }
 
 \value{
