@@ -199,9 +199,9 @@ Vector of standard deviations.
 
 \item \code{Rpareto, Rpareto.mat, colRpareto}: generates random values from the Pareto distribution with parameters \code{shape} and \code{scale}. The type used is \eqn{\text{scale} \cdot (1 - U)^{-\frac{1}{\text{shape}}}}, where \code{U} is a uniform random variable in the interval (0, 1).
 
-\item \code{Rfrechet, Rfrechet.mat, colRfrechet}: generates random values from the Frechet distribution with parameters \code{shape}, \code{mu}, and \code{scale}. The type used is \eqn{\mu + \text{scale} \cdot (-\log U)^{1/\text{shape}}}, where \code{U} is a uniform random variable in (0, 1).
+\item \code{Rfrechet, Rfrechet.mat, colRfrechet}: generates random values from the Frechet distribution with parameters \code{lambda} (shape), \code{mu} (location), and \code{sigma} (scale). The type used is \eqn{\mu + \sigma \cdot (-\log U)^{-1/\lambda}}, where \code{U} is a uniform random variable in (0, 1). Note the negative exponent: with \eqn{+1/\lambda} the result is a Weibull variate, not a Frechet one.
 
-\item \code{Rlaplace, Rlaplace.mat, colRlaplace}: generates random values from the Laplace distribution with location parameter \code{mu} and scale parameter \code{sigma}. The type used is \eqn{\mu - \sigma \cdot \text{sign}(U) \cdot \log(1 - 2 \cdot |U|)}, where \code{U} is a uniform random variable in (0, 1).
+\item \code{Rlaplace, Rlaplace.mat, colRlaplace}: generates random values from the Laplace distribution with location parameter \code{mu} and scale parameter \code{sigma}. The type used is \eqn{\mu - \sigma \cdot \text{sign}(V) \cdot \log(1 - 2 |V|)} with \eqn{V = U - 1/2}, where \code{U} is a uniform random variable in (0, 1). Written with \code{U} itself the argument of the logarithm would be negative for \eqn{U > 1/2}.
 
 \item \code{Rgumbel, Rgumbel.mat, colRgumbel}: generates random values from the Gumbel (type I extreme value) distribution with parameters \code{mu} and \code{sigma}. The type used is \eqn{\mu - \sigma \cdot \log(-\log U)}, where \code{U} is a uniform random variable in (0, 1).
 
