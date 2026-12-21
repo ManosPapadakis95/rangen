@@ -1,0 +1,82 @@
+# The checks that found most of the real bugs: they need a build with the
+# sanitizer flags, which R CMD check does not do on its own.
+#
+# ASan and UBSan do not detect data races - that needs ThreadSanitizer, which
+# runs here against a standalone harness rather than through R, because R itself
+# is not TSan-instrumented and libgomp's barriers are not annotated for it.
+on:
+  push:
+    branches: [main, master]
+  pull_request:
+  workflow_dispatch:
+
+name: sanitizers
+
+permissions: read-all
+
+jobs:
+  asan-ubsan:
+    runs-on: ubuntu-latest
+    name: ASan + UBSan
+    env:
+      GITHUB_PAT: ${{ secrets.GITHUB_TOKEN }}
+      NOT_CRAN: true
+    steps:
+      - uses: actions/checkout@v4
+      - uses: r-lib/actions/setup-r@v2
+        with: {r-version: 'release', use-public-rspm: true}
+      - uses: r-lib/actions/setup-r-dependencies@v2
+        with: {needs: check}
+
+      - name: Build with -fsanitize=address,undefined
+        run: |
+          mkdir -p ~/.R
+          cat > ~/.R/Makevars <<'MK'
+          CXX17FLAGS = -std=gnu++17 -O1 -g -fno-omit-frame-pointer -fsanitize=undefined,address
+          SHLIB_CXX17LDFLAGS = -shared -fsanitize=undefined,address
+          MK
+          export LD_PRELOAD="$(gcc -print-file-name=libasan.so) $(gcc -print-file-name=libubsan.so)"
+          R CMD INSTALL --no-byte-compile .
+        env:
+          ASAN_OPTIONS: detect_leaks=0
+
+      - name: Run the test suite under the sanitizers
+        # R itself is not instrumented, so the runtimes have to be preloaded.
+        # Ask the compiler for the paths rather than hardcoding a gcc version.
+        run: |
+          export LD_PRELOAD="$(gcc -print-file-name=libasan.so) $(gcc -print-file-name=libubsan.so)"
+          export ASAN_OPTIONS=detect_leaks=0:halt_on_error=0
+          export UBSAN_OPTIONS=print_stacktrace=1:halt_on_error=0
+          Rscript -e 'library(testthat); library(rangen); test_dir("tests/testthat", stop_on_failure = TRUE)' 2>&1 | tee san.log
+          if grep -qE "runtime error|AddressSanitizer" san.log; then
+            echo "::error::sanitizer findings"; grep -E "runtime error|AddressSanitizer" san.log | sort -u; exit 1
+          fi
+
+  tsan:
+    runs-on: ubuntu-latest
+    name: ThreadSanitizer
+    steps:
+      - uses: actions/checkout@v4
+      - uses: r-lib/actions/setup-r@v2
+        with: {r-version: 'release', use-public-rspm: true}
+      - uses: r-lib/actions/setup-r-dependencies@v2
+        with: {packages: 'any::RcppArmadillo, any::zigg'}
+
+      - name: Run the standalone harness under TSan
+        run: |
+          # Random.h needs only zigg and the standard library, so this compiles
+          # with no R and no Rcpp in the way. std::thread, not OpenMP: TSan
+          # understands pthread_join, and reports libgomp's barriers as races.
+          ZIGG=$(Rscript -e 'cat(system.file("include", package = "zigg"))')
+          g++ -std=gnu++17 -O1 -g -pthread -fsanitize=thread \
+              -I inst/include -I "$ZIGG" \
+              tools/tsan-harness.cpp -o tsan-harness
+          fail=0
+          for d in unif gamma betaone beta exp chisq geom cauchy t pareto frechet laplace gumbel arcsine; do
+            for th in 2 4 8; do
+              ./tsan-harness "${d}_own" "$th" > /dev/null 2> e.log || true
+              n=$(grep -c 'WARNING: ThreadSanitizer' e.log || true)
+              if [ "$n" != "0" ]; then echo "::error::$d at $th threads: $n races"; cat e.log; fail=1; fi
+            done
+          done
+          exit $fail

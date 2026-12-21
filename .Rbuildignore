@@ -3,3 +3,5 @@
 ^.vscode
 ^src\test_zigg.cpp
 ^notes$
+^\.github$
+^tools$
