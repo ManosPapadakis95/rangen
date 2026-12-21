@@ -286,10 +286,10 @@ namespace rangen
 
 		double min, max;
 
-		static double check_min(double v) { if (std::isnan(v)) internal::bad_param("Unif", "min", "a number", v); return v; }
+		static double check_min(double v) { if (!std::isfinite(v)) internal::bad_param("Unif", "min", "a finite number", v); return v; }
 		// min > max silently produced draws in a reversed range; min == max is a
 		// valid degenerate case and returns that constant, as base R's runif does.
-		static double check_max(double lo, double hi) { if (std::isnan(hi) || hi < lo) internal::bad_param("Unif", "max", "not less than min", hi); return hi; }
+		static double check_max(double lo, double hi) { if (!std::isfinite(hi) || hi < lo) internal::bad_param("Unif", "max", "not less than min", hi); return hi; }
 
 	public:
 		uniform(double min = 0.0, double max = 1.0) : min(check_min(min)), max(check_max(min, max)) {
@@ -416,8 +416,8 @@ namespace rangen
 		using gens = internal::GeneratorSource<own_rng>;
 
 	private:
-		static double check_shape(double v) { if (std::isnan(v) || v <  0.0) internal::bad_param("Gamma", "shape", ">= 0", v); return v; }
-		static double check_rate (double v) { if (std::isnan(v) || v <= 0.0) internal::bad_param("Gamma", "rate",  "> 0",  v); return v; }
+		static double check_shape(double v) { if (!std::isfinite(v) || v <  0.0) internal::bad_param("Gamma", "shape", ">= 0", v); return v; }
+		static double check_rate (double v) { if (!std::isfinite(v) || v <= 0.0) internal::bad_param("Gamma", "rate",  "> 0",  v); return v; }
 
 	public:
 		GammaT(double shape, double rate) : shape(check_shape(shape)), rate(1.0 / check_rate(rate))
@@ -476,7 +476,7 @@ namespace rangen
 	class BetaOneT : public GammaT<own_rng>
 	{
 
-		static double check_alpha(double v) { if (std::isnan(v) || v < 0.0) internal::bad_param("Beta", "alpha", ">= 0", v); return v; }
+		static double check_alpha(double v) { if (!std::isfinite(v) || v < 0.0) internal::bad_param("Beta", "alpha", ">= 0", v); return v; }
 
 	public:
 		BetaOneT(double alpha) : GammaT<own_rng>(check_alpha(alpha), 1.0) {}
@@ -494,7 +494,7 @@ namespace rangen
 		double beta;
 		GammaT<own_rng> beta_d;
 
-		static double check_beta(double v) { if (std::isnan(v) || v < 0.0) internal::bad_param("Beta", "beta", ">= 0", v); return v; }
+		static double check_beta(double v) { if (!std::isfinite(v) || v < 0.0) internal::bad_param("Beta", "beta", ">= 0", v); return v; }
 
 	public:
 		BetaT(double alpha, double beta) : BetaOneT<own_rng>(alpha), beta(check_beta(beta)), beta_d(GammaT<own_rng>(beta, 1.0)) {}
@@ -514,7 +514,7 @@ namespace rangen
 	template <bool own_rng = false>
 	class ExpT : public GammaT<own_rng>
 	{
-		static double check_rate(double v) { if (std::isnan(v) || v <= 0.0) internal::bad_param("Exp", "rate", "> 0", v); return v; }
+		static double check_rate(double v) { if (!std::isfinite(v) || v <= 0.0) internal::bad_param("Exp", "rate", "> 0", v); return v; }
 
 	public:
 		ExpT(double rate = 1.0) : GammaT<own_rng>(1.0, check_rate(rate)) {}
@@ -523,7 +523,7 @@ namespace rangen
 	template <bool own_rng = false>
 	class ChisqT : public GammaT<own_rng>
 	{
-		static double check_df(double v) { if (std::isnan(v) || v < 0.0) internal::bad_param("Chisq", "df", ">= 0", v); return v; }
+		static double check_df(double v) { if (!std::isfinite(v) || v < 0.0) internal::bad_param("Chisq", "df", ">= 0", v); return v; }
 
 	public:
 		// rate must be 2 but Gamma divides with 1. So to undo it we need to divided first with 1 and pass it.
@@ -536,10 +536,14 @@ namespace rangen
 		double lambda;
 		using gens = internal::UniformSource<own_rng>;
 
-		static double check_prob(double v) { if (std::isnan(v) || v <= 0.0 || v > 1.0) internal::bad_param("Geom", "prob", "in (0, 1]", v); return v; }
+		static double check_prob(double v) { if (!std::isfinite(v) || v <= 0.0 || v > 1.0) internal::bad_param("Geom", "prob", "in (0, 1]", v); return v; }
 
 	public:
-		GeomT(double prob) : lambda(std::log(1 - check_prob(prob))) {}
+		// log1p(-prob), not log(1 - prob): for prob below about 1e-16 the
+		// subtraction rounds to exactly 1, log(1) is 0, and log(U) / 0 is -Inf.
+		// floor(-Inf) is -Inf, which is not even in the support. At prob = 1e-300
+		// this returned -Inf where base R returns about 2e299.
+		GeomT(double prob) : lambda(std::log1p(-check_prob(prob))) {}
 
 		inline void setSeed(Seed *s, bool owns_rng = false) const {
 			gens::seed_gens(s, owns_rng);
@@ -557,8 +561,8 @@ namespace rangen
 		double location, scale;
 		using gens = internal::UniformSource<own_rng>;
 
-		static double check_location(double v) { if (std::isnan(v)) internal::bad_param("Cauchy", "location", "a number", v); return v; }
-		static double check_scale   (double v) { if (std::isnan(v) || v <= 0.0) internal::bad_param("Cauchy", "scale", "> 0", v); return v; }
+		static double check_location(double v) { if (!std::isfinite(v)) internal::bad_param("Cauchy", "location", "a finite number", v); return v; }
+		static double check_scale   (double v) { if (!std::isfinite(v) || v <= 0.0) internal::bad_param("Cauchy", "scale", "> 0", v); return v; }
 
 	public:
 		CauchyT(double location = 0.0, double scale = 1.0) : location(check_location(location)), scale(check_scale(scale)) {}
@@ -578,8 +582,8 @@ namespace rangen
 	{
 		double sqrt_df, ncp_sqrt_df;
 
-		static double check_df (double v) { if (std::isnan(v) || v <= 0.0) internal::bad_param("StudentT", "df", "> 0", v); return v; }
-		static double check_ncp(double v) { if (std::isnan(v)) internal::bad_param("StudentT", "ncp", "a number", v); return v; }
+		static double check_df (double v) { if (!std::isfinite(v) || v <= 0.0) internal::bad_param("StudentT", "df", "> 0", v); return v; }
+		static double check_ncp(double v) { if (!std::isfinite(v)) internal::bad_param("StudentT", "ncp", "a finite number", v); return v; }
 
 	public:
 		StudentTT(double df, double ncp) : ChisqT<own_rng>(check_df(df)), sqrt_df(std::sqrt(df)), ncp_sqrt_df(check_ncp(ncp) * sqrt_df) {}
@@ -601,8 +605,8 @@ namespace rangen
 		double shape, scale;
 		using gens = internal::UniformSource<own_rng>;
 
-		static double check_shape(double v) { if (std::isnan(v) || v <= 0.0) internal::bad_param("Pareto", "shape", "> 0", v); return v; }
-		static double check_scale(double v) { if (std::isnan(v) || v <= 0.0) internal::bad_param("Pareto", "scale", "> 0", v); return v; }
+		static double check_shape(double v) { if (!std::isfinite(v) || v <= 0.0) internal::bad_param("Pareto", "shape", "> 0", v); return v; }
+		static double check_scale(double v) { if (!std::isfinite(v) || v <= 0.0) internal::bad_param("Pareto", "scale", "> 0", v); return v; }
 
 	public:
 		ParetoT(double shape = 1.0, double scale = 1.0) : shape(check_shape(shape)), scale(check_scale(scale)) {}
@@ -623,9 +627,9 @@ namespace rangen
 		double shape, mean, scale;
 		using gens = internal::UniformSource<own_rng>;
 
-		static double check_shape(double v) { if (std::isnan(v) || v <= 0.0) internal::bad_param("Frechet", "lambda (shape)", "> 0", v); return v; }
-		static double check_mean (double v) { if (std::isnan(v)) internal::bad_param("Frechet", "mu (mean)", "a number", v); return v; }
-		static double check_scale(double v) { if (std::isnan(v) || v <= 0.0) internal::bad_param("Frechet", "sigma (scale)", "> 0", v); return v; }
+		static double check_shape(double v) { if (!std::isfinite(v) || v <= 0.0) internal::bad_param("Frechet", "lambda (shape)", "> 0", v); return v; }
+		static double check_mean (double v) { if (!std::isfinite(v)) internal::bad_param("Frechet", "mu (mean)", "a finite number", v); return v; }
+		static double check_scale(double v) { if (!std::isfinite(v) || v <= 0.0) internal::bad_param("Frechet", "sigma (scale)", "> 0", v); return v; }
 
 	public:
 		FrechetT(double shape = 1.0, double mean = 0.0, double scale = 1.0) : shape(check_shape(shape)), mean(check_mean(mean)), scale(check_scale(scale)) {}
@@ -647,8 +651,8 @@ namespace rangen
 		double mean, sigma;
 		using gens = internal::UniformSource<own_rng>;
 
-		static double check_mean (double v) { if (std::isnan(v)) internal::bad_param("Laplace", "mu (mean)", "a number", v); return v; }
-		static double check_sigma(double v) { if (std::isnan(v) || v <= 0.0) internal::bad_param("Laplace", "sigma", "> 0", v); return v; }
+		static double check_mean (double v) { if (!std::isfinite(v)) internal::bad_param("Laplace", "mu (mean)", "a finite number", v); return v; }
+		static double check_sigma(double v) { if (!std::isfinite(v) || v <= 0.0) internal::bad_param("Laplace", "sigma", "> 0", v); return v; }
 
 	public:
 		LaplaceT(double mean = 0.0, double sigma = 1.0) : mean(check_mean(mean)), sigma(check_sigma(sigma)) {}
@@ -669,8 +673,8 @@ namespace rangen
 		double mean, sigma;
 		using gens = internal::UniformSource<own_rng>;
 
-		static double check_mean (double v) { if (std::isnan(v)) internal::bad_param("Gumbel", "mu (mean)", "a number", v); return v; }
-		static double check_sigma(double v) { if (std::isnan(v) || v <= 0.0) internal::bad_param("Gumbel", "sigma", "> 0", v); return v; }
+		static double check_mean (double v) { if (!std::isfinite(v)) internal::bad_param("Gumbel", "mu (mean)", "a finite number", v); return v; }
+		static double check_sigma(double v) { if (!std::isfinite(v) || v <= 0.0) internal::bad_param("Gumbel", "sigma", "> 0", v); return v; }
 
 	public:
 		GumbelT(double mean = 0.0, double sigma =  1.0) : mean(check_mean(mean)), sigma(check_sigma(sigma)) {}
@@ -690,8 +694,8 @@ namespace rangen
 		double min, max;
 		using gens = internal::UniformSource<own_rng>;
 
-		static double check_min(double v) { if (std::isnan(v)) internal::bad_param("Arcsine", "min", "a number", v); return v; }
-		static double check_max(double lo, double hi) { if (std::isnan(hi) || hi <= lo) internal::bad_param("Arcsine", "max", "greater than min", hi); return hi; }
+		static double check_min(double v) { if (!std::isfinite(v)) internal::bad_param("Arcsine", "min", "a finite number", v); return v; }
+		static double check_max(double lo, double hi) { if (!std::isfinite(hi) || hi <= lo) internal::bad_param("Arcsine", "max", "greater than min", hi); return hi; }
 
 	public:
 		ArcsineT(double min = 0.0, double max = 1.0) : min(check_min(min)), max(check_max(min, max)) {}

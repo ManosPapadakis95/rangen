@@ -1003,6 +1003,12 @@ namespace rangen
 	template <class T>
 	T rnorm(size_t n, double mean = 0.0, double sd = 1.0, Seed *seed = nullptr)
 	{
+		// Norm has no parameters of its own - it draws N(0, 1) and the scaling
+		// happens here - so there is no constructor to validate in, and this was
+		// the only generator with no parameter check at all: Rnorm(n, NA, 1)
+		// returned NaN and Rnorm(n, 0, Inf) returned Inf, silently.
+		if (!std::isfinite(mean)) internal::bad_param("Norm", "mean", "a finite number", mean);
+		if (!std::isfinite(sd) || sd < 0.0) internal::bad_param("Norm", "sd", ">= 0 and finite", sd);
 		if(seed) norm.setSeed(seed);
 		// Scale here instead of storing mean/sd on the shared global `norm`.
 		auto rng = [mean, sd]() { return mean + sd * norm(); };

@@ -48,7 +48,7 @@ test_that("the remaining distributions validate their own parameters", {
 
 test_that("Runif validates its bounds", {
   expect_error(Runif(3, 5, 3, seed = new.seed(1)),   "Unif: max must be not less than min")
-  expect_error(Runif(3, NaN, 1, seed = new.seed(1)), "Unif: min must be a number")
+  expect_error(Runif(3, NaN, 1, seed = new.seed(1)), "Unif: min must be a finite number")
   expect_error(Runif(3, 0, NaN, seed = new.seed(1)), "Unif: max")
   # min == max is a valid degenerate case, as in base R.
   expect_equal(Runif(3, 5, 5, seed = new.seed(1)), rep(5, 3))
@@ -88,4 +88,42 @@ test_that("rbing rejects Lam that would make its rejection loop never accept", {
   # just inside the boundary, and the degenerate all-zero case, still work
   expect_equal(dim(rbing(20, c(-0.4, 0, 1), seed = new.seed(1))), c(20L, 4L))
   expect_equal(dim(rbing(20, c(0, 0, 0), seed = new.seed(1))), c(20L, 4L))
+})
+
+test_that("non-finite parameters are rejected, not just NaN ones", {
+  # The first version of these checks tested only isnan, so +-Inf went straight
+  # through and came back as Inf or NaN output from 31 different calls.
+  expect_error(Runif(10, 0, Inf, seed = new.seed(1)),      "Unif")
+  expect_error(Runif(10, -Inf, 1, seed = new.seed(1)),     "Unif: min")
+  expect_error(Rnorm(10, Inf, 1, seed = new.seed(1)),      "Norm: mean")
+  expect_error(Rnorm(10, 0, Inf, seed = new.seed(1)),      "Norm: sd")
+  expect_error(Rnorm(10, NA, 1, seed = new.seed(1)),       "Norm: mean")
+  expect_error(Rnorm(10, 0, -1, seed = new.seed(1)),       "Norm: sd")
+  expect_error(Rgamma(10, Inf, 1, seed = new.seed(1)),     "Gamma: shape")
+  expect_error(Rbeta(10, Inf, 3, seed = new.seed(1)),      "Beta: alpha")
+  expect_error(Rchisq(10, Inf, seed = new.seed(1)),        "Chisq: df")
+  expect_error(Rcauchy(10, Inf, 1, seed = new.seed(1)),    "Cauchy: location")
+  expect_error(Rcauchy(10, 0, Inf, seed = new.seed(1)),    "Cauchy: scale")
+  expect_error(Rt(10, Inf, 0, seed = new.seed(1)),         "StudentT: df")
+  expect_error(Rt(10, 5, Inf, seed = new.seed(1)),         "StudentT: ncp")
+  expect_error(Rpareto(10, 3, Inf, seed = new.seed(1)),    "Pareto: scale")
+  expect_error(Rfrechet(10, 2, Inf, 1, seed = new.seed(1)),"Frechet: mu")
+  expect_error(Rfrechet(10, 2, 0, Inf, seed = new.seed(1)),"Frechet: sigma")
+  expect_error(Rlaplace(10, Inf, 1, seed = new.seed(1)),   "Laplace: mu")
+  expect_error(Rgumbel(10, Inf, 1, seed = new.seed(1)),    "Gumbel: mu")
+  expect_error(Rarcsine(10, -Inf, 1, seed = new.seed(1)),  "Arcsine: min")
+  expect_error(Rarcsine(10, 0, Inf, seed = new.seed(1)),   "Arcsine: max")
+})
+
+test_that("Rgeom stays in its support for a tiny prob", {
+  # lambda used to be log(1 - prob). For prob below about 1e-16 that subtraction
+  # rounds to exactly 1, log(1) is 0, and log(U) / 0 is -Inf - a draw outside
+  # the support. log1p(-prob) keeps the precision.
+  for (p in c(1e-10, 1e-17, 1e-300)) {
+    x <- Rgeom(50, p, seed = new.seed(1))
+    expect_true(all(is.finite(x)), info = paste("prob =", p))
+    expect_true(all(x >= 0), info = paste("prob =", p))
+    # the geometric with this prob lives around 1/prob
+    expect_gt(median(x), 1 / p * 1e-3)
+  }
 })
