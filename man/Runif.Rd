@@ -213,7 +213,9 @@ set with \code{$}. Both are 64-bit values, which R's numeric type cannot hold ex
 so \code{$} returns them as hexadecimal strings; \code{$<-} accepts either such a string
 or a number up to \eqn{2^{53}}. This makes a state exact to record and restore:
 \code{s2 <- new.seed(); s2$state <- s1$state} continues \code{s1}'s stream.
-Seeding is not supported by the parallel versions of column and row sampling.
+The parallel version of \code{colRunif} is seeded: each column is given its own
+seed derived from the one passed in, so a parallel draw reproduces exactly and
+matches the sequential result for the same seed, at any number of threads.
 
 \item \code{print.seed}: the \code{print} method for seed objects; shows both fields.
 }
