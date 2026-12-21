@@ -1030,7 +1030,7 @@ namespace rangen
 		return internal::generate<T, Dist>(n, seed, min, max);
 	}
 
-	template <class T>
+	template <class T, bool thread_safe = false>
 	T rnorm(size_t n, double mean = 0.0, double sd = 1.0, Seed *seed = nullptr)
 	{
 		// Norm has no parameters of its own - it draws N(0, 1) and the scaling
@@ -1039,10 +1039,32 @@ namespace rangen
 		// returned NaN and Rnorm(n, 0, Inf) returned Inf, silently.
 		if (!std::isfinite(mean)) internal::bad_param("Norm", "mean", "a finite number", mean);
 		if (!std::isfinite(sd) || sd < 0.0) internal::bad_param("Norm", "sd", ">= 0 and finite", sd);
-		if(seed) norm.setSeed(seed);
-		// Scale here instead of storing mean/sd on the shared global `norm`.
-		auto rng = [mean, sd]() { return mean + sd * norm(); };
-		return internal::generate<T>(n, rng);
+
+		if constexpr (thread_safe)
+		{
+			// Its own Ziggurat, so threads share no state. Norm never became one
+			// of the templated distribution classes because it holds no
+			// parameters - the scaling is here, not in the class - so it was the
+			// one generator with no thread-safe path at all, and colRnorm could
+			// not have been given parallel = TRUE without racing on the tables
+			// that ThreadSanitizer named (zigg/header:95,97,98,99).
+			//
+			// Not free: zigg::Ziggurat keeps its 768 table entries per object, so
+			// this costs about 13 us to construct. Measured against the shared
+			// path at ncol = 8, that makes the parallel version slower below
+			// about 10000 rows and faster above it.
+			Norm z;
+			if (seed) z.setSeed(seed);
+			auto rng = [mean, sd, &z]() { return mean + sd * z(); };
+			return internal::generate<T>(n, rng);
+		}
+		else
+		{
+			if(seed) norm.setSeed(seed);
+			// Scale here instead of storing mean/sd on the shared global `norm`.
+			auto rng = [mean, sd]() { return mean + sd * norm(); };
+			return internal::generate<T>(n, rng);
+		}
 	}
 
 	template <class T>
