@@ -816,13 +816,10 @@ namespace rangen
 		template <class T>
 		void runif(T &x, double min = 0.0, double max = 1.0, Seed *seed = nullptr)
 		{
-			unif.set_bounds(min, max);
-			// The seed parameter was accepted and then ignored, so the global
-			// unif kept whatever seed a previous call had left on it -- or none
-			// at all, which now throws. set_seed() installs an owned seed when
-			// the caller passes nullptr, matching every other fill:: function.
-			internal::set_seed(seed, unif);
-			return internal::generate<T>(x, unif);
+			// A local generator. This used to run
+			// on the global `unif`, overwriting its bounds and leaving it pointing
+			// at the caller's Seed, which may be gone by the next global draw.
+			return internal::generate<T, rUniform>(x, seed, min, max);
 		}
 
 		template <class T>
@@ -900,10 +897,19 @@ namespace rangen
 		template <class T>
 		void rnorm(T &x, double mean = 0.0, double sd = 1.0, Seed *seed = nullptr)
 		{
-			if(seed) norm.setSeed(seed);
-			// Scale here instead of storing mean/sd on the shared global `norm`.
-			auto rng = [mean, sd]() { return mean + sd * norm(); };
-			return internal::generate<T>(x, rng);
+			// With a seed, draw from a local Norm: reseeding the global one changed
+			// what every later unseeded draw returned. It is seeded the same way,
+			// so the values are the same. Without a seed the global stream is what
+			// the caller asked for.
+			if(seed){
+				Norm local;
+				local.setSeed(seed);
+				auto rng = [mean, sd, &local]() { return mean + sd * local(); };
+				internal::generate<T>(x, rng);
+			}else{
+				auto rng = [mean, sd]() { return mean + sd * norm(); };
+				internal::generate<T>(x, rng);
+			}
 		}
 	}
 
