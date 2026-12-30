@@ -15,8 +15,11 @@ using std::sort;
 NumericMatrix rbing(size_t n, NumericVector Lam, SEXP seed) {
 
   Rcpp::XPtr<rangen::Seed> rng(seed);
-  rangen::norm.setSeed(rng.get());
-  rangen::sunif.setSeed(rng.get());
+  // Local, so the globals are not left pointing at R's seed object.
+  rangen::Norm rnorm;
+  rangen::rUniform runif(0, 1);
+  rnorm.setSeed(rng.get());
+  runif.setSeed(rng.get());
 
   // Every element of 1 + 2 * lam must be positive. SigACG below is
   // sqrt(1 / (1 + 2 * lam)); a non-positive entry makes it NaN, lratio NaN, and
@@ -47,12 +50,12 @@ NumericMatrix rbing(size_t n, NumericVector Lam, SEXP seed) {
   double lratio;
   for (size_t i=0;i < n;) {
     for(size_t j=0;j<qa;++j){
-      yp[j]=SigACG[j]*rangen::norm(); // N(0, SigACG[j]) == SigACG[j] * N(0, 1)
+      yp[j]=SigACG[j]*rnorm(); // N(0, SigACG[j]) == SigACG[j] * N(0, 1)
     }
     y = yp / sqrt( sum(square(yp)) );
     y2 = square(y);
     lratio =  - dot( y2,lam_full ) + tmp + qa2 * log( dot( y2,sigacginv ) );
-    if ( log(rangen::sunif()) < lratio) {
+    if ( log(runif()) < lratio) {
       X.row(i++) = y;
     }
   }

@@ -1,6 +1,6 @@
-#ifndef RANDOM_GENERATORS_H
+#ifndef RANGEN_RANDOM_H
 
-#define RANDOM_GENERATORS_H
+#define RANGEN_RANDOM_H
 #include <cmath>
 #include <limits>
 #include <type_traits>
@@ -162,8 +162,20 @@ namespace rangen
 	// Rnorm call silently corrupted those distributions. Callers that want
 	// N(mean, sd) scale the draw themselves.
 	class Norm : public zigg::Ziggurat {
+		// The Ziggurat tables are the same for every object, but its constructor
+		// recomputes them (~14 us). Compute them once and copy (~0.1 us), so an
+		// object can own its Norm without paying for it on every call.
+		static const zigg::Ziggurat &tables() {
+			static const zigg::Ziggurat z;
+			return z;
+		}
+
 		public:
-		Norm() = default;
+		// The copy also copies the state, so seed it from the clock, as
+		// zigg::Ziggurat's own constructor does.
+		Norm() : zigg::Ziggurat(tables()) {
+			zigg::Ziggurat::setSeed(static_cast<uint32_t>(get_cur_nano()));
+		}
 
 		inline double operator()(){
 			return zigg::Ziggurat::rnorm();
@@ -334,11 +346,10 @@ namespace rangen
 	//   threads then drew from the same stream), and the global Norm is worse:
 	//   its state is the Ziggurat's own counters, written by every draw.
 	//
-	// It is opt-in because it is not free: rUniform costs 32 bytes, but
-	// zigg::Ziggurat keeps its 768 table entries per object, so a Norm member
-	// costs 7712 bytes and ~13 us to construct. internal::generate builds one
-	// distribution object per call - per column inside colRng - so the caller,
-	// who knows the shape of the job, decides.
+	// Every r*, r*_mat and fill:: function uses own_rng = true, so a call leaves
+	// the globals alone. own_rng = false remains for code that uses the classes
+	// directly and wants the shared stream: its setSeed() reseeds the globals and
+	// keeps the Seed pointer, so that Seed must outlive every later global draw.
 	//
 	// Both variants expose the same accessors, so the shared bodies below reach
 	// their generators through `this->` and work either way.
@@ -373,27 +384,24 @@ namespace rangen
 			void seed_gens(Seed *s, bool owns_rng) const { own_unif.setSeed(s, owns_rng); }
 		};
 
-		struct SharedGenerators
+		struct SharedGenerators : SharedUniform
 		{
-			static const rUniform &unif_src() { return rangen::sunif; }
 			static Norm &norm_src() { return rangen::norm; }
 			static void seed_gens(Seed *s, bool owns_rng)
 			{
 				rangen::norm.setSeed(s, owns_rng);
-				rangen::sunif.setSeed(s, owns_rng);
+				SharedUniform::seed_gens(s, owns_rng);
 			}
 		};
 
-		struct OwnGenerators
+		struct OwnGenerators : OwnUniform
 		{
-			mutable rUniform own_unif{0, 1};
 			mutable Norm own_norm;
-			const rUniform &unif_src() const { return own_unif; }
 			Norm &norm_src() const { return own_norm; }
 			void seed_gens(Seed *s, bool owns_rng) const
 			{
 				own_norm.setSeed(s, owns_rng);
-				own_unif.setSeed(s, owns_rng);
+				OwnUniform::seed_gens(s, owns_rng);
 			}
 		};
 
@@ -739,8 +747,7 @@ namespace rangen
 		}
 	};
 
-	// Shared generators (the namespace globals): what every r* function used
-	// before, and still uses unless the caller asks for thread safety.
+	// Shared generators (the namespace globals). Not used by the r* functions.
 	using Gamma    = GammaT<false>;
 	using BetaOne  = BetaOneT<false>;
 	using Beta     = BetaT<false>;
