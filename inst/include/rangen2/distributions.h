@@ -312,6 +312,27 @@ namespace rangen2
 			generate<T>(x, rng);
 		}
 
+		// Calls f with a generator of N(mean, sd). Norm has no parameters of its
+		// own - it draws N(0, 1) and the scaling happens here - so this is also
+		// where they are checked. With a seed, or when `own` is true, the draws
+		// come from a local Norm; otherwise they continue the global stream.
+		template <class F>
+		auto with_normal(double mean, double sd, Seed *seed, bool own, F f)
+		{
+			if (!std::isfinite(mean)) bad_param("Norm", "mean", "a finite number", mean);
+			if (!std::isfinite(sd) || sd < 0.0) bad_param("Norm", "sd", ">= 0 and finite", sd);
+
+			if (seed || own)
+			{
+				Norm z;
+				if (seed) z.setSeed(seed);
+				auto rng = [mean, sd, &z]() { return mean + sd * z(); };
+				return f(rng);
+			}
+			auto rng = [mean, sd]() { return mean + sd * norm(); };
+			return f(rng);
+		}
+
 		template<class Ret, class RngFunction, class... Args>
 		Ret colRng_helper(size_t nrow, RngFunction rngF, Seed *seed, Args &&...args){
 			if constexpr (sizeof...(Args) == 0)
@@ -439,7 +460,7 @@ namespace rangen2
 	inline constexpr size_t hash_sample_min_n = 10000000;
 
 		template <class Ret, class T = Ret>
-	Ret sample(const T &x, size_t size, const bool replace = false, const bool thread_safe = false, Seed *seed = nullptr)
+	Ret sample(const T &x, size_t size, const bool replace = false, [[maybe_unused]] const bool thread_safe = false, Seed *seed = nullptr)
 	{
 		const size_t n = internal::size(x);
 
@@ -477,23 +498,13 @@ namespace rangen2
 
 		if (replace)
 		{
-			if (thread_safe)
+			// Always a local generator; the global irng_rep was left pointing at
+			// the caller's Seed.
+			uniform<integer, true> rng(0, n - 1);
+			internal::set_seed(seed, rng);
+			for (size_t i = 0; i < size; ++i)
 			{
-				uniform<integer, true> rng(0, n - 1);
-				internal::set_seed(seed, rng);
-				for (size_t i = 0; i < size; ++i)
-				{
-					res[i] = x[rng()];
-				}
-			}
-			else
-			{
-				irng_rep.set_bounds(0, n - 1);
-				internal::set_seed(seed, irng_rep);
-				for (size_t i = 0; i < size; ++i)
-				{
-					res[i] = x[irng_rep()];
-				}
+				res[i] = x[rng()];
 			}
 		}
 		else if (n > hash_sample_min_n && size <= n / 2)
@@ -537,7 +548,7 @@ namespace rangen2
 	}
 
 		template <class Ret>
-	Ret sample(size_t start, size_t end, size_t size, const bool replace = false, const bool thread_safe = false, Seed *seed = nullptr)
+	Ret sample(size_t start, size_t end, size_t size, const bool replace = false, [[maybe_unused]] const bool thread_safe = false, Seed *seed = nullptr)
 	{
 		// The range [start, end] is inclusive. end == start - 1 means an empty population (R: sample.int(0)).
 		if (end + 1 < start)
@@ -578,23 +589,13 @@ namespace rangen2
 
 		if (replace)
 		{
-			if (thread_safe)
+			// Always a local generator; the global irng_rep was left pointing at
+			// the caller's Seed.
+			uniform<integer, true> rng(lo, hi);
+			internal::set_seed(seed, rng);
+			for (size_t i = 0; i < size; ++i)
 			{
-				uniform<integer, true> rng(lo, hi);
-				internal::set_seed(seed, rng);
-				for (size_t i = 0; i < size; ++i)
-				{
-					res[i] = rng();
-				}
-			}
-			else
-			{
-				irng_rep.set_bounds(lo, hi);
-				internal::set_seed(seed, irng_rep);
-				for (size_t i = 0; i < size; ++i)
-				{
-					res[i] = irng_rep();
-				}
+				res[i] = rng();
 			}
 		}
 		else if (n > hash_sample_min_n && size <= n / 2)
@@ -708,6 +709,8 @@ namespace rangen2
 				throw std::invalid_argument("Rcpp matrices are not thread safe. Please use `parallel = false`.");
 			}
 
+			// One Seed each, as in colRng: a shared one is a data race.
+			std::vector<Seed> seeds = seed ? seed->derive(n) : Seed().derive(n);
 			internal::parallel_for(n, cores, [&](size_t i) {
 				// The result is a matrix, so every column has m rows. A shorter sample would be copied
 				// into a longer column and read out of bounds. sample() cannot see this, so check it here.
@@ -718,11 +721,11 @@ namespace rangen2
 
 				if constexpr (internal::is_arma_mat<T>)
 				{
-					res.col(i) = sample<arma::Col<typename T::value_type>>(x.col(i), size[i], replace[i], parallel, seed);
+					res.col(i) = sample<arma::Col<typename T::value_type>>(x.col(i), size[i], replace[i], parallel, &seeds[i]);
 				}
 				else if constexpr (!internal::is_arma_mat<T> && !internal::is_rcpp_mat<T>)
 				{
-					res.column(i) = sample<typename T::col_type>(x.column(i), size[i], replace[i], parallel, seed);
+					res.column(i) = sample<typename T::col_type>(x.column(i), size[i], replace[i], parallel, &seeds[i]);
 				}
 			});
 		}
@@ -767,6 +770,8 @@ namespace rangen2
 				throw std::invalid_argument("Rcpp matrices are not thread safe. Please use `parallel = false`.");
 			}
 
+			// One Seed each, as in colRng: a shared one is a data race.
+			std::vector<Seed> seeds = seed ? seed->derive(m) : Seed().derive(m);
 			internal::parallel_for(m, cores, [&](size_t i) {
 				// The result is a matrix, so every row has n columns. A shorter sample would be copied
 				// into a longer row and read out of bounds. sample() cannot see this, so check it here.
@@ -777,11 +782,11 @@ namespace rangen2
 
 				if constexpr (internal::is_arma_mat<T>)
 				{
-					res.row(i) = sample<arma::Row<typename T::value_type>>(x.row(i), size[i], replace[i], parallel, seed);
+					res.row(i) = sample<arma::Row<typename T::value_type>>(x.row(i), size[i], replace[i], parallel, &seeds[i]);
 				}
 				else if constexpr (!internal::is_arma_mat<T> && !internal::is_rcpp_mat<T>)
 				{
-					res.row(i) = sample<typename T::row_type>(x.row(i), size[i], replace[i], parallel, seed);
+					res.row(i) = sample<typename T::row_type>(x.row(i), size[i], replace[i], parallel, &seeds[i]);
 				}
 			});
 		}
@@ -825,140 +830,120 @@ namespace rangen2
 		template <class T>
 		void rbeta(T &x, double alpha, double beta, Seed *seed = nullptr)
 		{
-			return internal::generate<T, Beta>(x, seed, alpha, beta);
+			return internal::generate<T, Beta_parallel>(x, seed, alpha, beta);
 		}
 
 		template <class T>
 		void rexp(T &x, double rate = 1.0, Seed *seed = nullptr)
 		{
-			return internal::generate<T, Exp>(x, seed, rate);
+			return internal::generate<T, Exp_parallel>(x, seed, rate);
 		}
 
 		template <class T>
 		void rchisq(T &x, double df, Seed *seed = nullptr)
 		{
-			return internal::generate<T, Chisq>(x, seed, df);
+			return internal::generate<T, Chisq_parallel>(x, seed, df);
 		}
 
 		template <class T>
 		void rgamma(T &x, double shape, double rate = 1.0, Seed *seed = nullptr)
 		{
-			return internal::generate<T, Gamma>(x, seed, shape, rate);
+			return internal::generate<T, Gamma_parallel>(x, seed, shape, rate);
 		}
 
 		template <class T>
 		void rgeom(T &x, double prob, Seed *seed = nullptr)
 		{
-			return internal::generate<T, Geom>(x, seed, prob);
+			return internal::generate<T, Geom_parallel>(x, seed, prob);
 		}
 
 		template <class T>
 		void rcauchy(T &x, double location = 0.0, double scale = 1.0, Seed *seed = nullptr)
 		{
-			return internal::generate<T, Cauchy>(x, seed, location, scale);
+			return internal::generate<T, Cauchy_parallel>(x, seed, location, scale);
 		}
 
 		template <class T>
 		void rt(T &x, double df, double ncp, Seed *seed = nullptr)
 		{
-			return internal::generate<T, StudentT>(x, seed, df, ncp);
+			return internal::generate<T, StudentT_parallel>(x, seed, df, ncp);
 		}
 
 		template <class T>
 		void rpareto(T &x, double shape = 1.0, double scale = 1.0, Seed *seed = nullptr)
 		{
-			return internal::generate<T, Pareto>(x, seed, shape, scale);
+			return internal::generate<T, Pareto_parallel>(x, seed, shape, scale);
 		}
 
 		template <class T>
 		void rfrechet(T &x, double shape = 1.0, double mean = 0.0, double scale = 1.0, Seed *seed = nullptr)
 		{
-			return internal::generate<T, Frechet>(x, seed, shape, mean, scale);
+			return internal::generate<T, Frechet_parallel>(x, seed, shape, mean, scale);
 		}
 
 		template <class T>
 		void rlaplace(T &x, double mean = 0.0, double sigma = 1.0, Seed *seed = nullptr)
 		{
-			return internal::generate<T, Laplace>(x, seed, mean, sigma);
+			return internal::generate<T, Laplace_parallel>(x, seed, mean, sigma);
 		}
 
 		template <class T>
 		void rgumbel(T &x, double mean = 0.0, double sigma = 1.0, Seed *seed = nullptr)
 		{
-			return internal::generate<T, Gumbel>(x, seed, mean, sigma);
+			return internal::generate<T, Gumbel_parallel>(x, seed, mean, sigma);
 		}
 
 		template <class T>
 		void rarcsine(T &x, double min = 0.0, double max = 1.0, Seed *seed = nullptr)
 		{
-			return internal::generate<T, Arcsine>(x, seed, min, max);
+			return internal::generate<T, Arcsine_parallel>(x, seed, min, max);
 		}
 
 		template <class T>
 		void rnorm(T &x, double mean = 0.0, double sd = 1.0, Seed *seed = nullptr)
 		{
-			// With a seed, draw from a local Norm: reseeding the global one changed
-			// what every later unseeded draw returned. It is seeded the same way,
-			// so the values are the same. Without a seed the global stream is what
-			// the caller asked for.
-			if(seed){
-				Norm local;
-				local.setSeed(seed);
-				auto rng = [mean, sd, &local]() { return mean + sd * local(); };
-				internal::generate<T>(x, rng);
-			}else{
-				auto rng = [mean, sd]() { return mean + sd * norm(); };
-				internal::generate<T>(x, rng);
-			}
+			internal::with_normal(mean, sd, seed, false, [&](auto &rng) { internal::generate<T>(x, rng); });
 		}
 	}
 
 	template <class T>
 	T runif(size_t n, double min = 0.0, double max = 1.0, const bool thread_safe = false, Seed *seed = nullptr)
 	{
-		if(thread_safe){
+		if(seed || thread_safe){
 			return internal::generate<T, rUniform>(n, seed, min, max);
-		}else{
-			unif.set_bounds(min, max);
-			if(seed) unif.setSeed(seed);
-			return internal::generate<T>(n, unif);
 		}
+		// No seed: continue the global stream.
+		unif.set_bounds(min, max);
+		return internal::generate<T>(n, unif);
 	}
 
+	// The distributions below always own their generators, so a call neither
+	// reads nor changes the namespace globals and is safe from any thread.
+	// thread_safe used to select that; it is kept so rgamma<T, true> still
+	// compiles, and no longer changes anything here. It still matters for runif
+	// and rnorm called WITHOUT a seed: false continues the global stream.
 	template <class T, bool thread_safe = false>
 	T rbeta(size_t n, double alpha, double beta, Seed *seed = nullptr)
 	{
-		// thread_safe = true picks the variant that owns its generators
-		// instead of sharing the namespace-scope ones. See Random.h.
-		using Dist = std::conditional_t<thread_safe, Beta_parallel, Beta>;
-		return internal::generate<T, Dist>(n, seed, alpha, beta);
+		return internal::generate<T, Beta_parallel>(n, seed, alpha, beta);
 	}
 
 	template <class T, bool thread_safe = false>
 	T rexp(size_t n, double rate = 1.0, Seed *seed = nullptr)
 	{
-		// thread_safe = true picks the variant that owns its generators
-		// instead of sharing the namespace-scope ones. See Random.h.
-		using Dist = std::conditional_t<thread_safe, Exp_parallel, Exp>;
-		return internal::generate<T, Dist>(n, seed, rate);
+		return internal::generate<T, Exp_parallel>(n, seed, rate);
 	}
 
 	template <class T, bool thread_safe = false>
 	T rchisq(size_t n, double df, Seed *seed = nullptr)
 	{
-		// thread_safe = true picks the variant that owns its generators
-		// instead of sharing the namespace-scope ones. See Random.h.
-		using Dist = std::conditional_t<thread_safe, Chisq_parallel, Chisq>;
-		return internal::generate<T, Dist>(n, seed, df);
+		return internal::generate<T, Chisq_parallel>(n, seed, df);
 	}
 
 	template <class T, bool thread_safe = false>
 	T rgamma(size_t n, double shape, double rate = 1.0, Seed *seed = nullptr)
 	{
-		// thread_safe = true picks the variant that owns its generators
-		// instead of sharing the namespace-scope ones. See Random.h.
-		using Dist = std::conditional_t<thread_safe, Gamma_parallel, Gamma>;
-		return internal::generate<T, Dist>(n, seed, shape, rate);
+		return internal::generate<T, Gamma_parallel>(n, seed, shape, rate);
 	}
 	
 	template <class T>
@@ -970,199 +955,144 @@ namespace rangen2
 	template <class T, bool thread_safe = false>
 	T rgeom(size_t n, double prob, Seed *seed = nullptr)
 	{
-		// thread_safe = true picks the variant that owns its generators
-		// instead of sharing the namespace-scope ones. See Random.h.
-		using Dist = std::conditional_t<thread_safe, Geom_parallel, Geom>;
-		return internal::generate<T, Dist>(n, seed, prob);
+		return internal::generate<T, Geom_parallel>(n, seed, prob);
 	}
 
 	template <class T, bool thread_safe = false>
 	T rcauchy(size_t n, double location = 0.0, double scale = 1.0, Seed *seed = nullptr)
 	{
-		// thread_safe = true picks the variant that owns its generators
-		// instead of sharing the namespace-scope ones. See Random.h.
-		using Dist = std::conditional_t<thread_safe, Cauchy_parallel, Cauchy>;
-		return internal::generate<T, Dist>(n, seed, location, scale);
+		return internal::generate<T, Cauchy_parallel>(n, seed, location, scale);
 	}
 
 	template <class T, bool thread_safe = false>
 	T rt(size_t n, double df, double ncp, Seed *seed = nullptr)
 	{
-		// thread_safe = true picks the variant that owns its generators
-		// instead of sharing the namespace-scope ones. See Random.h.
-		using Dist = std::conditional_t<thread_safe, StudentT_parallel, StudentT>;
-		return internal::generate<T, Dist>(n, seed, df, ncp);
+		return internal::generate<T, StudentT_parallel>(n, seed, df, ncp);
 	}
 
 	template <class T, bool thread_safe = false>
 	T rpareto(size_t n, double shape = 1.0, double scale = 1.0, Seed *seed = nullptr)
 	{
-		// thread_safe = true picks the variant that owns its generators
-		// instead of sharing the namespace-scope ones. See Random.h.
-		using Dist = std::conditional_t<thread_safe, Pareto_parallel, Pareto>;
-		return internal::generate<T, Dist>(n, seed, shape, scale);
+		return internal::generate<T, Pareto_parallel>(n, seed, shape, scale);
 	}
 
 	template <class T, bool thread_safe = false>
 	T rfrechet(size_t n, double shape = 1.0, double mean = 0.0, double scale = 1.0, Seed *seed = nullptr)
 	{
-		// thread_safe = true picks the variant that owns its generators
-		// instead of sharing the namespace-scope ones. See Random.h.
-		using Dist = std::conditional_t<thread_safe, Frechet_parallel, Frechet>;
-		return internal::generate<T, Dist>(n, seed, shape, mean, scale);
+		return internal::generate<T, Frechet_parallel>(n, seed, shape, mean, scale);
 	}
 
 	template <class T, bool thread_safe = false>
 	T rlaplace(size_t n, double mean = 0.0, double sigma = 1.0, Seed *seed = nullptr)
 	{
-		// thread_safe = true picks the variant that owns its generators
-		// instead of sharing the namespace-scope ones. See Random.h.
-		using Dist = std::conditional_t<thread_safe, Laplace_parallel, Laplace>;
-		return internal::generate<T, Dist>(n, seed, mean, sigma);
+		return internal::generate<T, Laplace_parallel>(n, seed, mean, sigma);
 	}
 
 	template <class T, bool thread_safe = false>
 	T rgumbel(size_t n, double mean = 0.0, double sigma = 1.0, Seed *seed = nullptr)
 	{
-		// thread_safe = true picks the variant that owns its generators
-		// instead of sharing the namespace-scope ones. See Random.h.
-		using Dist = std::conditional_t<thread_safe, Gumbel_parallel, Gumbel>;
-		return internal::generate<T, Dist>(n, seed, mean, sigma);
+		return internal::generate<T, Gumbel_parallel>(n, seed, mean, sigma);
 	}
 
 	template <class T, bool thread_safe = false>
 	T rarcsine(size_t n, double min = 0.0, double max = 1.0, Seed *seed = nullptr)
 	{
-		// thread_safe = true picks the variant that owns its generators
-		// instead of sharing the namespace-scope ones. See Random.h.
-		using Dist = std::conditional_t<thread_safe, Arcsine_parallel, Arcsine>;
-		return internal::generate<T, Dist>(n, seed, min, max);
+		return internal::generate<T, Arcsine_parallel>(n, seed, min, max);
 	}
 
 	template <class T, bool thread_safe = false>
 	T rnorm(size_t n, double mean = 0.0, double sd = 1.0, Seed *seed = nullptr)
 	{
-		// Norm has no parameters of its own - it draws N(0, 1) and the scaling
-		// happens here - so there is no constructor to validate in, and this was
-		// the only generator with no parameter check at all: Rnorm(n, NA, 1)
-		// returned NaN and Rnorm(n, 0, Inf) returned Inf, silently.
-		if (!std::isfinite(mean)) internal::bad_param("Norm", "mean", "a finite number", mean);
-		if (!std::isfinite(sd) || sd < 0.0) internal::bad_param("Norm", "sd", ">= 0 and finite", sd);
-
-		if constexpr (thread_safe)
-		{
-			// Its own Ziggurat, so threads share no state. Norm never became one
-			// of the templated distribution classes because it holds no
-			// parameters - the scaling is here, not in the class - so it was the
-			// one generator with no thread-safe path at all, and colRnorm could
-			// not have been given parallel = TRUE without racing on the tables
-			// that ThreadSanitizer named (zigg/header:95,97,98,99).
-			//
-			// Not free: zigg::Ziggurat keeps its 768 table entries per object, so
-			// this costs about 13 us to construct. Measured against the shared
-			// path at ncol = 8, that makes the parallel version slower below
-			// about 10000 rows and faster above it.
-			Norm z;
-			if (seed) z.setSeed(seed);
-			auto rng = [mean, sd, &z]() { return mean + sd * z(); };
-			return internal::generate<T>(n, rng);
-		}
-		else
-		{
-			if(seed) norm.setSeed(seed);
-			// Scale here instead of storing mean/sd on the shared global `norm`.
-			auto rng = [mean, sd]() { return mean + sd * norm(); };
-			return internal::generate<T>(n, rng);
-		}
+		return internal::with_normal(mean, sd, seed, thread_safe, [&](auto &rng) { return internal::generate<T>(n, rng); });
 	}
 
 	template <class T>
 	T runif_mat(size_t nrow, size_t ncol, double min = 0.0, double max = 1.0, Seed *seed = nullptr)
 	{
+		if(seed){
+			return internal::generate<T, rUniform>(nrow, ncol, seed, min, max);
+		}
+		// No seed: continue the global stream.
 		unif.set_bounds(min, max);
-		if(seed) unif.setSeed(seed);
 		return internal::generate<T>(nrow, ncol, unif);
 	}
 
 	template <class T>
 	T rbeta_mat(size_t nrow, size_t ncol, double alpha, double beta, Seed *seed = nullptr)
 	{
-		return internal::generate<T, Beta>(nrow, ncol, seed, alpha, beta);
+		return internal::generate<T, Beta_parallel>(nrow, ncol, seed, alpha, beta);
 	}
 
 	template <class T>
 	T rexp_mat(size_t nrow, size_t ncol, double rate = 1.0, Seed *seed = nullptr)
 	{
-		return internal::generate<T, Exp>(nrow, ncol, seed, rate);
+		return internal::generate<T, Exp_parallel>(nrow, ncol, seed, rate);
 	}
 
 	template <class T>
 	T rchisq_mat(size_t nrow, size_t ncol, double df, Seed *seed = nullptr)
 	{
-		return internal::generate<T, Chisq>(nrow, ncol, seed, df);
+		return internal::generate<T, Chisq_parallel>(nrow, ncol, seed, df);
 	}
 
 	template <class T>
 	T rgamma_mat(size_t nrow, size_t ncol, double shape, double rate = 1.0, Seed *seed = nullptr)
 	{
-		return internal::generate<T, Gamma>(nrow, ncol, seed, shape, rate);
+		return internal::generate<T, Gamma_parallel>(nrow, ncol, seed, shape, rate);
 	}
 
 	template <class T>
 	T rgeom_mat(size_t nrow, size_t ncol, double prob, Seed *seed = nullptr)
 	{
-		return internal::generate<T, Geom>(nrow, ncol, seed, prob);
+		return internal::generate<T, Geom_parallel>(nrow, ncol, seed, prob);
 	}
 
 	template <class T>
 	T rcauchy_mat(size_t nrow, size_t ncol, double location = 0.0, double scale = 1.0, Seed *seed = nullptr)
 	{
-		return internal::generate<T, Cauchy>(nrow, ncol, seed, location, scale);
+		return internal::generate<T, Cauchy_parallel>(nrow, ncol, seed, location, scale);
 	}
 
 	template <class T>
 	T rt_mat(size_t nrow, size_t ncol, double df, double ncp, Seed *seed = nullptr)
 	{
-		return internal::generate<T, StudentT>(nrow, ncol, seed, df, ncp);
+		return internal::generate<T, StudentT_parallel>(nrow, ncol, seed, df, ncp);
 	}
 
 	template <class T>
 	T rpareto_mat(size_t nrow, size_t ncol, double shape = 1.0, double scale = 1.0, Seed *seed = nullptr)
 	{
-		return internal::generate<T, Pareto>(nrow, ncol, seed, shape, scale);
+		return internal::generate<T, Pareto_parallel>(nrow, ncol, seed, shape, scale);
 	}
 
 	template <class T>
 	T rfrechet_mat(size_t nrow, size_t ncol, double shape = 1.0, double mean = 0.0, double scale = 1.0, Seed *seed = nullptr)
 	{
-		return internal::generate<T, Frechet>(nrow, ncol, seed, shape, mean, scale);
+		return internal::generate<T, Frechet_parallel>(nrow, ncol, seed, shape, mean, scale);
 	}
 
 	template <class T>
 	T rlaplace_mat(size_t nrow, size_t ncol, double mean = 0.0, double sigma = 1.0, Seed *seed = nullptr)
 	{
-		return internal::generate<T, Laplace>(nrow, ncol, seed, mean, sigma);
+		return internal::generate<T, Laplace_parallel>(nrow, ncol, seed, mean, sigma);
 	}
 
 	template <class T>
 	T rgumbel_mat(size_t nrow, size_t ncol, double mean = 0.0, double sigma = 1.0, Seed *seed = nullptr)
 	{
-		return internal::generate<T, Gumbel>(nrow, ncol, seed, mean, sigma);
+		return internal::generate<T, Gumbel_parallel>(nrow, ncol, seed, mean, sigma);
 	}
 
 	template <class T>
 	T rarcsine_mat(size_t nrow, size_t ncol, double min = 0.0, double max = 1.0, Seed *seed = nullptr)
 	{
-		return internal::generate<T, Arcsine>(nrow, ncol, seed, min, max);
+		return internal::generate<T, Arcsine_parallel>(nrow, ncol, seed, min, max);
 	}
 
 	template <class T>
 	T rnorm_mat(size_t nrow, size_t ncol, double mean = 0.0, double sd = 1.0, Seed *seed = nullptr)
 	{
-		if(seed) norm.setSeed(seed);
-		// Scale here instead of storing mean/sd on the shared global `norm`.
-		auto rng = [mean, sd]() { return mean + sd * norm(); };
-		return internal::generate<T>(nrow, ncol, rng);
+		return internal::with_normal(mean, sd, seed, false, [&](auto &rng) { return internal::generate<T>(nrow, ncol, rng); });
 	}
 
 	
