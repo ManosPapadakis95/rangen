@@ -373,27 +373,24 @@ namespace rangen2
 			void seed_gens(Seed *s, bool owns_rng) const { own_unif.setSeed(s, owns_rng); }
 		};
 
-		struct SharedGenerators
+		struct SharedGenerators : SharedUniform
 		{
-			static const rUniform &unif_src() { return rangen2::sunif; }
-			static Norm &norm_src() { return rangen2::norm; }
+			static Norm &norm_src() { return rangen::norm; }
 			static void seed_gens(Seed *s, bool owns_rng)
 			{
-				rangen2::norm.setSeed(s, owns_rng);
-				rangen2::sunif.setSeed(s, owns_rng);
+				rangen::norm.setSeed(s, owns_rng);
+				SharedUniform::seed_gens(s, owns_rng);
 			}
 		};
 
-		struct OwnGenerators
+		struct OwnGenerators : OwnUniform
 		{
-			mutable rUniform own_unif{0, 1};
 			mutable Norm own_norm;
-			const rUniform &unif_src() const { return own_unif; }
 			Norm &norm_src() const { return own_norm; }
 			void seed_gens(Seed *s, bool owns_rng) const
 			{
 				own_norm.setSeed(s, owns_rng);
-				own_unif.setSeed(s, owns_rng);
+				OwnUniform::seed_gens(s, owns_rng);
 			}
 		};
 
