@@ -47,7 +47,7 @@ jobs:
           export LD_PRELOAD="$(gcc -print-file-name=libasan.so) $(gcc -print-file-name=libubsan.so)"
           export ASAN_OPTIONS=detect_leaks=0:halt_on_error=0
           export UBSAN_OPTIONS=print_stacktrace=1:halt_on_error=0
-          Rscript -e 'library(testthat); library(rangen); test_dir("tests/testthat", stop_on_failure = TRUE)' 2>&1 | tee san.log
+          Rscript -e 'library(testthat); library(rangen2); test_dir("tests/testthat", stop_on_failure = TRUE)' 2>&1 | tee san.log
           if grep -qE "runtime error|AddressSanitizer" san.log; then
             echo "::error::sanitizer findings"; grep -E "runtime error|AddressSanitizer" san.log | sort -u; exit 1
           fi

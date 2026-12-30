@@ -1,4 +1,4 @@
-Package: rangen
+Package: rangen2
 Type: Package
 Title: Random Number Generators and Utilities
 Description: Provides a collection of random number generators for common and custom distributions, along with utility functions for sampling and simulation.

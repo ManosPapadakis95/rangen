@@ -2,210 +2,210 @@
 # Generator token: 10BE3573-1514-4C36-9D1C-5A225CD40393
 
 Runif <- function(n, min = 0, max = 1, seed = new.seed()) {
-    .Call(`_rangen_runif`, n, min, max, seed)
+    .Call(`_rangen2_runif`, n, min, max, seed)
 }
 
 Rbeta <- function(n, alpha, beta, seed = new.seed()) {
-    .Call(`_rangen_rbeta`, n, alpha, beta, seed)
+    .Call(`_rangen2_rbeta`, n, alpha, beta, seed)
 }
 
 Rexp <- function(n, rate = 1, seed = new.seed()) {
-    .Call(`_rangen_rexp`, n, rate, seed)
+    .Call(`_rangen2_rexp`, n, rate, seed)
 }
 
 Rchisq <- function(n, df, seed = new.seed()) {
-    .Call(`_rangen_rchisq`, n, df, seed)
+    .Call(`_rangen2_rchisq`, n, df, seed)
 }
 
 Rgamma <- function(n, shape, rate = 1, seed = new.seed()) {
-    .Call(`_rangen_rgamma`, n, shape, rate, seed)
+    .Call(`_rangen2_rgamma`, n, shape, rate, seed)
 }
 
 Rgeom <- function(n, prob, seed = new.seed()) {
-    .Call(`_rangen_rgeom`, n, prob, seed)
+    .Call(`_rangen2_rgeom`, n, prob, seed)
 }
 
 Rcauchy <- function(n, location = 0, scale = 1, seed = new.seed()) {
-    .Call(`_rangen_rcauchy`, n, location, scale, seed)
+    .Call(`_rangen2_rcauchy`, n, location, scale, seed)
 }
 
 Rt <- function(n, df, ncp, seed = new.seed()) {
-    .Call(`_rangen_rt`, n, df, ncp, seed)
+    .Call(`_rangen2_rt`, n, df, ncp, seed)
 }
 
 Rpareto <- function(n, shape = 1, scale = 1, seed = new.seed()) {
-    .Call(`_rangen_rpareto`, n, shape, scale, seed)
+    .Call(`_rangen2_rpareto`, n, shape, scale, seed)
 }
 
 Rfrechet <- function(n, lambda = 1, mu = 0, sigma = 1, seed = new.seed()) {
-    .Call(`_rangen_rfrechet`, n, lambda, mu, sigma, seed)
+    .Call(`_rangen2_rfrechet`, n, lambda, mu, sigma, seed)
 }
 
 Rlaplace <- function(n, mu = 0, sigma = 1, seed = new.seed()) {
-    .Call(`_rangen_rlaplace`, n, mu, sigma, seed)
+    .Call(`_rangen2_rlaplace`, n, mu, sigma, seed)
 }
 
 Rgumbel <- function(n, mu = 0, sigma = 1, seed = new.seed()) {
-    .Call(`_rangen_rgumbel`, n, mu, sigma, seed)
+    .Call(`_rangen2_rgumbel`, n, mu, sigma, seed)
 }
 
 Rarcsine <- function(n, min = 0, max = 1, seed = new.seed()) {
-    .Call(`_rangen_rarcsine`, n, min, max, seed)
+    .Call(`_rangen2_rarcsine`, n, min, max, seed)
 }
 
 Rnorm <- function(n, mean = 0, sd = 1, seed = new.seed()) {
-    .Call(`_rangen_rnorm`, n, mean, sd, seed)
+    .Call(`_rangen2_rnorm`, n, mean, sd, seed)
 }
 
 colRunif <- function(nrow, ncol, min = rep_len(0, ncol), max = rep_len(1, ncol), seed = new.seed(), parallel = FALSE, cores = 0) {
-    .Call(`_rangen_colRunif`, nrow, ncol, min, max, seed, parallel, cores)
+    .Call(`_rangen2_colRunif`, nrow, ncol, min, max, seed, parallel, cores)
 }
 
 colRbeta <- function(nrow, ncol, alpha, beta, seed = new.seed(), parallel = FALSE, cores = 0) {
-    .Call(`_rangen_colRbeta`, nrow, ncol, alpha, beta, seed, parallel, cores)
+    .Call(`_rangen2_colRbeta`, nrow, ncol, alpha, beta, seed, parallel, cores)
 }
 
 colRexp <- function(nrow, ncol, rate = rep_len(1, ncol), seed = new.seed(), parallel = FALSE, cores = 0) {
-    .Call(`_rangen_colRexp`, nrow, ncol, rate, seed, parallel, cores)
+    .Call(`_rangen2_colRexp`, nrow, ncol, rate, seed, parallel, cores)
 }
 
 colRchisq <- function(nrow, ncol, df, seed = new.seed(), parallel = FALSE, cores = 0) {
-    .Call(`_rangen_colRchisq`, nrow, ncol, df, seed, parallel, cores)
+    .Call(`_rangen2_colRchisq`, nrow, ncol, df, seed, parallel, cores)
 }
 
 colRgamma <- function(nrow, ncol, shape, rate = rep_len(1, ncol), seed = new.seed(), parallel = FALSE, cores = 0) {
-    .Call(`_rangen_colRgamma`, nrow, ncol, shape, rate, seed, parallel, cores)
+    .Call(`_rangen2_colRgamma`, nrow, ncol, shape, rate, seed, parallel, cores)
 }
 
 colRgeom <- function(nrow, ncol, prob, seed = new.seed(), parallel = FALSE, cores = 0) {
-    .Call(`_rangen_colRgeom`, nrow, ncol, prob, seed, parallel, cores)
+    .Call(`_rangen2_colRgeom`, nrow, ncol, prob, seed, parallel, cores)
 }
 
 colRcauchy <- function(nrow, ncol, location = rep_len(0, ncol), scale = rep_len(1, ncol), seed = new.seed(), parallel = FALSE, cores = 0) {
-    .Call(`_rangen_colRcauchy`, nrow, ncol, location, scale, seed, parallel, cores)
+    .Call(`_rangen2_colRcauchy`, nrow, ncol, location, scale, seed, parallel, cores)
 }
 
 colRt <- function(nrow, ncol, df, ncp, seed = new.seed(), parallel = FALSE, cores = 0) {
-    .Call(`_rangen_colRt`, nrow, ncol, df, ncp, seed, parallel, cores)
+    .Call(`_rangen2_colRt`, nrow, ncol, df, ncp, seed, parallel, cores)
 }
 
 colRpareto <- function(nrow, ncol, shape = rep_len(1, ncol), scale = rep_len(1, ncol), seed = new.seed(), parallel = FALSE, cores = 0) {
-    .Call(`_rangen_colRpareto`, nrow, ncol, shape, scale, seed, parallel, cores)
+    .Call(`_rangen2_colRpareto`, nrow, ncol, shape, scale, seed, parallel, cores)
 }
 
 colRfrechet <- function(nrow, ncol, lambda = rep_len(1, ncol), mu = rep_len(0, ncol), sigma = rep_len(1, ncol), seed = new.seed(), parallel = FALSE, cores = 0) {
-    .Call(`_rangen_colRfrechet`, nrow, ncol, lambda, mu, sigma, seed, parallel, cores)
+    .Call(`_rangen2_colRfrechet`, nrow, ncol, lambda, mu, sigma, seed, parallel, cores)
 }
 
 colRlaplace <- function(nrow, ncol, mu = rep_len(0, ncol), sigma = rep_len(1, ncol), seed = new.seed(), parallel = FALSE, cores = 0) {
-    .Call(`_rangen_colRlaplace`, nrow, ncol, mu, sigma, seed, parallel, cores)
+    .Call(`_rangen2_colRlaplace`, nrow, ncol, mu, sigma, seed, parallel, cores)
 }
 
 colRgumbel <- function(nrow, ncol, mu = rep_len(0, ncol), sigma = rep_len(1, ncol), seed = new.seed(), parallel = FALSE, cores = 0) {
-    .Call(`_rangen_colRgumbel`, nrow, ncol, mu, sigma, seed, parallel, cores)
+    .Call(`_rangen2_colRgumbel`, nrow, ncol, mu, sigma, seed, parallel, cores)
 }
 
 colRarcsine <- function(nrow, ncol, min = rep_len(0, ncol), max = rep_len(1, ncol), seed = new.seed(), parallel = FALSE, cores = 0) {
-    .Call(`_rangen_colRarcsine`, nrow, ncol, min, max, seed, parallel, cores)
+    .Call(`_rangen2_colRarcsine`, nrow, ncol, min, max, seed, parallel, cores)
 }
 
 colRnorm <- function(nrow, ncol, mean = rep_len(0, ncol), sd = rep_len(1, ncol), seed = new.seed(), parallel = FALSE, cores = 0) {
-    .Call(`_rangen_colRnorm`, nrow, ncol, mean, sd, seed, parallel, cores)
+    .Call(`_rangen2_colRnorm`, nrow, ncol, mean, sd, seed, parallel, cores)
 }
 
 rdiri <- function(n, a, b = rep(1, length(a)), seed = new.seed()) {
-    .Call(`_rangen_rdiri`, n, a, b, seed)
+    .Call(`_rangen2_rdiri`, n, a, b, seed)
 }
 
 Runif.mat <- function(nrow, ncol, min = 0, max = 1, seed = new.seed()) {
-    .Call(`_rangen_runif_mat`, nrow, ncol, min, max, seed)
+    .Call(`_rangen2_runif_mat`, nrow, ncol, min, max, seed)
 }
 
 Rbeta.mat <- function(nrow, ncol, alpha, beta, seed = new.seed()) {
-    .Call(`_rangen_rbeta_mat`, nrow, ncol, alpha, beta, seed)
+    .Call(`_rangen2_rbeta_mat`, nrow, ncol, alpha, beta, seed)
 }
 
 Rexp.mat <- function(nrow, ncol, rate = 1, seed = new.seed()) {
-    .Call(`_rangen_rexp_mat`, nrow, ncol, rate, seed)
+    .Call(`_rangen2_rexp_mat`, nrow, ncol, rate, seed)
 }
 
 Rchisq.mat <- function(nrow, ncol, df, seed = new.seed()) {
-    .Call(`_rangen_rchisq_mat`, nrow, ncol, df, seed)
+    .Call(`_rangen2_rchisq_mat`, nrow, ncol, df, seed)
 }
 
 Rgamma.mat <- function(nrow, ncol, shape, rate = 1, seed = new.seed()) {
-    .Call(`_rangen_rgamma_mat`, nrow, ncol, shape, rate, seed)
+    .Call(`_rangen2_rgamma_mat`, nrow, ncol, shape, rate, seed)
 }
 
 Rgeom.mat <- function(nrow, ncol, prob, seed = new.seed()) {
-    .Call(`_rangen_rgeom_mat`, nrow, ncol, prob, seed)
+    .Call(`_rangen2_rgeom_mat`, nrow, ncol, prob, seed)
 }
 
 Rcauchy.mat <- function(nrow, ncol, location = 0, scale = 1, seed = new.seed()) {
-    .Call(`_rangen_rcauchy_mat`, nrow, ncol, location, scale, seed)
+    .Call(`_rangen2_rcauchy_mat`, nrow, ncol, location, scale, seed)
 }
 
 Rt.mat <- function(nrow, ncol, df, ncp, seed = new.seed()) {
-    .Call(`_rangen_rt_mat`, nrow, ncol, df, ncp, seed)
+    .Call(`_rangen2_rt_mat`, nrow, ncol, df, ncp, seed)
 }
 
 Rpareto.mat <- function(nrow, ncol, shape = 1, scale = 1, seed = new.seed()) {
-    .Call(`_rangen_rpareto_mat`, nrow, ncol, shape, scale, seed)
+    .Call(`_rangen2_rpareto_mat`, nrow, ncol, shape, scale, seed)
 }
 
 Rfrechet.mat <- function(nrow, ncol, lambda = 1, mu = 0, sigma = 1, seed = new.seed()) {
-    .Call(`_rangen_rfrechet_mat`, nrow, ncol, lambda, mu, sigma, seed)
+    .Call(`_rangen2_rfrechet_mat`, nrow, ncol, lambda, mu, sigma, seed)
 }
 
 Rlaplace.mat <- function(nrow, ncol, mu = 0, sigma = 1, seed = new.seed()) {
-    .Call(`_rangen_rlaplace_mat`, nrow, ncol, mu, sigma, seed)
+    .Call(`_rangen2_rlaplace_mat`, nrow, ncol, mu, sigma, seed)
 }
 
 Rgumbel.mat <- function(nrow, ncol, mu = 0, sigma = 1, seed = new.seed()) {
-    .Call(`_rangen_rgumbel_mat`, nrow, ncol, mu, sigma, seed)
+    .Call(`_rangen2_rgumbel_mat`, nrow, ncol, mu, sigma, seed)
 }
 
 Rarcsine.mat <- function(nrow, ncol, min = 0, max = 1, seed = new.seed()) {
-    .Call(`_rangen_rarcsine_mat`, nrow, ncol, min, max, seed)
+    .Call(`_rangen2_rarcsine_mat`, nrow, ncol, min, max, seed)
 }
 
 Rnorm.mat <- function(nrow, ncol, mean = 0, sd = 1, seed = new.seed()) {
-    .Call(`_rangen_rnorm_mat`, nrow, ncol, mean, sd, seed)
+    .Call(`_rangen2_rnorm_mat`, nrow, ncol, mean, sd, seed)
 }
 
 Sample.int <- function(n, size = n, replace = FALSE, seed = new.seed()) {
-    .Call(`_rangen_sample_int`, n, size, replace, seed)
+    .Call(`_rangen2_sample_int`, n, size, replace, seed)
 }
 
 Sample <- function(x, size = length(x), replace = FALSE, seed = new.seed()) {
-    .Call(`_rangen_sample`, x, size, replace, seed)
+    .Call(`_rangen2_sample`, x, size, replace, seed)
 }
 
 colSample <- function(x, size = rep_len(nrow(x), ncol(x)), replace = rep_len(FALSE, ncol(x)), parallel = FALSE, cores = 0, seed = new.seed()) {
-    .Call(`_rangen_colSample`, x, size, replace, parallel, cores, seed)
+    .Call(`_rangen2_colSample`, x, size, replace, parallel, cores, seed)
 }
 
 rowSample <- function(x, size = rep_len(ncol(x), nrow(x)), replace = rep_len(FALSE, nrow(x)), parallel = FALSE, cores = 0, seed = new.seed()) {
-    .Call(`_rangen_rowSample`, x, size, replace, parallel, cores, seed)
+    .Call(`_rangen2_rowSample`, x, size, replace, parallel, cores, seed)
 }
 
 nanoTime <- function() {
-    .Call(`_rangen_nanoTime`)
+    .Call(`_rangen2_nanoTime`)
 }
 
 new.seed <- function(seed = NULL) {
-    .Call(`_rangen_new_seed`, seed)
+    .Call(`_rangen2_new_seed`, seed)
 }
 
 `$.seed` <- function(seed, name) {
-    .Call(`_rangen_rangen_get_field_from_seed`, seed, name)
+    .Call(`_rangen2_rangen_get_field_from_seed`, seed, name)
 }
 
 `$<-.seed` <- function(seed, name, value) {
-    .Call(`_rangen_rangen_set_field_in_seed`, seed, name, value)
+    .Call(`_rangen2_rangen_set_field_in_seed`, seed, name, value)
 }
 
 rbing <- function(n, Lam, seed = new.seed()) {
-    .Call(`_rangen_rbing`, n, Lam, seed)
+    .Call(`_rangen2_rbing`, n, Lam, seed)
 }
 

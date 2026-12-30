@@ -7,7 +7,7 @@
 #include <omp.h>
 #endif
 
-namespace rangen
+namespace rangen2
 {
 
     namespace internal

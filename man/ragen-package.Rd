@@ -1,7 +1,7 @@
 %[dont read]
 
-\name{rangen-package}
-\alias{rangen-package}
+\name{rangen2-package}
+\alias{rangen2-package}
 \docType{package}
 \title{
 Random Number Generators and Utilities
@@ -13,11 +13,11 @@ Provides a collection of random number generators for common and custom distribu
 
 \details{
 \tabular{ll}{
-Package: \tab \packageName{rangen}\cr
-Type: \tab \packageType{rangen}\cr
-Version: \tab \packageVersion{rangen} \cr
-Date: \tab \packageDate{rangen}\cr
-License: \tab \packageLicense{rangen}\cr
+Package: \tab \packageName{rangen2}\cr
+Type: \tab \packageType{rangen2}\cr
+Version: \tab \packageVersion{rangen2} \cr
+Date: \tab \packageDate{rangen2}\cr
+License: \tab \packageLicense{rangen2}\cr
 }
 }
 
@@ -29,5 +29,5 @@ License: \tab \packageLicense{rangen}\cr
 }
 
 \section{Maintainers }{
-\packageMaintainer{rangen}
+\packageMaintainer{rangen2}
 }

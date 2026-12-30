@@ -9,7 +9,7 @@ Angular central Gaussian random values simulation.
 }
 
 \usage{
-racg(n, sigma, seed = rangen::new.seed())
+racg(n, sigma, seed = rangen2::new.seed())
 }
 
 \arguments{

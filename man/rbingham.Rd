@@ -8,7 +8,7 @@ Simulation of random values from a Bingham distribution with any symmetric matri
 }
 
 \usage{
-rbingham(n, A, seed = rangen::new.seed())
+rbingham(n, A, seed = rangen2::new.seed())
 }
 
 \arguments{

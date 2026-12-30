@@ -1,6 +1,6 @@
-#ifndef RANDOM_GENERATORS_H
+#ifndef RANGEN2_RANDOM_H
 
-#define RANDOM_GENERATORS_H
+#define RANGEN2_RANDOM_H
 #include <cmath>
 #include <limits>
 #include <type_traits>
@@ -16,7 +16,7 @@
 
 #include <zigg/header>
 
-namespace rangen
+namespace rangen2
 {
 	constexpr double PI = 3.14159265358979323846;
 	using std::numeric_limits;
@@ -323,7 +323,7 @@ namespace rangen
 	// ------------------------------------------------------------------
 	// Where a distribution takes its uniform and normal draws from.
 	//
-	// own_rng = false: the namespace-scope rangen::sunif / rangen::norm, exactly
+	// own_rng = false: the namespace-scope rangen2::sunif / rangen2::norm, exactly
 	//   as before. These structs hold no data, so the Itanium C++ ABI's empty
 	//   base optimisation leaves every distribution the same sizeof it had
 	//   before this template existed, and the generated code is unchanged.
@@ -362,8 +362,8 @@ namespace rangen
 
 		struct SharedUniform
 		{
-			static const rUniform &unif_src() { return rangen::sunif; }
-			static void seed_gens(Seed *s, bool owns_rng) { rangen::sunif.setSeed(s, owns_rng); }
+			static const rUniform &unif_src() { return rangen2::sunif; }
+			static void seed_gens(Seed *s, bool owns_rng) { rangen2::sunif.setSeed(s, owns_rng); }
 		};
 
 		struct OwnUniform
@@ -375,12 +375,12 @@ namespace rangen
 
 		struct SharedGenerators
 		{
-			static const rUniform &unif_src() { return rangen::sunif; }
-			static Norm &norm_src() { return rangen::norm; }
+			static const rUniform &unif_src() { return rangen2::sunif; }
+			static Norm &norm_src() { return rangen2::norm; }
 			static void seed_gens(Seed *s, bool owns_rng)
 			{
-				rangen::norm.setSeed(s, owns_rng);
-				rangen::sunif.setSeed(s, owns_rng);
+				rangen2::norm.setSeed(s, owns_rng);
+				rangen2::sunif.setSeed(s, owns_rng);
 			}
 		};
 

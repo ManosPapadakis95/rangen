@@ -12,7 +12,7 @@
 #include <omp.h>
 #endif
 
-namespace rangen
+namespace rangen2
 {
 
 	namespace internal
@@ -381,7 +381,7 @@ namespace rangen
 			// should know it is not happening. Every parallel path goes through
 			// here, so this one check covers colRng, colSample and rowSample.
 			throw std::invalid_argument(
-				"parallel = TRUE requires OpenMP, which this build of rangen does not have. "
+				"parallel = TRUE requires OpenMP, which this build of rangen2 does not have. "
 				"Use parallel = FALSE.");
 #endif
 			std::exception_ptr eptr = nullptr;
@@ -403,7 +403,7 @@ namespace rangen
 				catch (...)
 				{
 #ifdef _OPENMP
-#pragma omp critical(rangen_parallel_exception)
+#pragma omp critical(rangen2_parallel_exception)
 #endif
 					{
 						if (!eptr)
@@ -695,7 +695,7 @@ namespace rangen
 	}
 
 	template <class Ret, class T, class S, class L>
-	Ret colSample(const T &x, const S &size, const L &replace, const bool parallel = false, const size_t cores = rangen::max_threads(), Seed *seed = nullptr)
+	Ret colSample(const T &x, const S &size, const L &replace, const bool parallel = false, const size_t cores = rangen2::max_threads(), Seed *seed = nullptr)
 	{
 		const size_t n = internal::ncol(x);
 		const size_t m = *std::max_element(size.begin(), size.end());
@@ -754,7 +754,7 @@ namespace rangen
 	}
 
 		template <class Ret, class T, class S, class L>
-	Ret rowSample(const T &x, const S &size, const L &replace, const bool parallel = false, const size_t cores = rangen::max_threads(), Seed *seed = nullptr)
+	Ret rowSample(const T &x, const S &size, const L &replace, const bool parallel = false, const size_t cores = rangen2::max_threads(), Seed *seed = nullptr)
 	{
 		const size_t m = internal::nrow(x);
 		const size_t n = *std::max_element(size.begin(), size.end());
@@ -1179,7 +1179,7 @@ namespace rangen
 		}
 
 		colRng_into(res, n, internal::size(a), [&](size_t nc, double shape, double rate, Seed *s){
-			typename internal::col<Ret>::type r = rangen::rgamma<typename internal::col<Ret>::type>(nc, shape, rate, s);
+			typename internal::col<Ret>::type r = rangen2::rgamma<typename internal::col<Ret>::type>(nc, shape, rate, s);
 			if constexpr (internal::is_arma_mat<Ret>)
 			{
 				s_res += r;

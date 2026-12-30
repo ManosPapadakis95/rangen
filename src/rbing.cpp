@@ -4,7 +4,7 @@
 // #define ARMA_64BIT_WORD
 #include <RcppArmadillo.h>
 #include <stdexcept>
-#include "rangen.h"
+#include "rangen2.h"
 using namespace Rcpp;
 using namespace std;
 using namespace arma;
@@ -14,9 +14,9 @@ using std::sort;
 //[[Rcpp::export(signature = {n, Lam, seed = new.seed()})]]
 NumericMatrix rbing(size_t n, NumericVector Lam, SEXP seed) {
 
-  Rcpp::XPtr<rangen::Seed> rng(seed);
-  rangen::norm.setSeed(rng.get());
-  rangen::sunif.setSeed(rng.get());
+  Rcpp::XPtr<rangen2::Seed> rng(seed);
+  rangen2::norm.setSeed(rng.get());
+  rangen2::sunif.setSeed(rng.get());
 
   // Every element of 1 + 2 * lam must be positive. SigACG below is
   // sqrt(1 / (1 + 2 * lam)); a non-positive entry makes it NaN, lratio NaN, and
@@ -47,12 +47,12 @@ NumericMatrix rbing(size_t n, NumericVector Lam, SEXP seed) {
   double lratio;
   for (size_t i=0;i < n;) {
     for(size_t j=0;j<qa;++j){
-      yp[j]=SigACG[j]*rangen::norm(); // N(0, SigACG[j]) == SigACG[j] * N(0, 1)
+      yp[j]=SigACG[j]*rangen2::norm(); // N(0, SigACG[j]) == SigACG[j] * N(0, 1)
     }
     y = yp / sqrt( sum(square(yp)) );
     y2 = square(y);
     lratio =  - dot( y2,lam_full ) + tmp + qa2 * log( dot( y2,sigacginv ) );
-    if ( log(rangen::sunif()) < lratio) {
+    if ( log(rangen2::sunif()) < lratio) {
       X.row(i++) = y;
     }
   }

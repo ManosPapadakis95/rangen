@@ -64,7 +64,7 @@ test_that("every form validates, not just the vector one", {
 
 test_that("the parallel path surfaces the error instead of hanging", {
   skip_if_not(tryCatch({
-    rangen::colRunif(2, 2, c(0, 0), c(1, 1), seed = rangen::new.seed(1),
+    rangen2::colRunif(2, 2, c(0, 0), c(1, 1), seed = rangen2::new.seed(1),
                      parallel = TRUE, cores = 2); TRUE
   }, error = function(e) !grepl("requires OpenMP", conditionMessage(e))),
   "built without OpenMP")

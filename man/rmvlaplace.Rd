@@ -9,7 +9,7 @@ Multivariate Laplace random values simulation.
 }
 
 \usage{
-rmvlaplace(n, lam, mu, G, seed = rangen::new.seed()) 
+rmvlaplace(n, lam, mu, G, seed = rangen2::new.seed()) 
 }
 
 \arguments{

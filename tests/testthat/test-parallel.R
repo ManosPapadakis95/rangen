@@ -2,7 +2,7 @@
 # falling back to one thread, so these would fail a check on a toolchain that has
 # no OpenMP - Apple clang, for one. Detect it the only way R can: ask.
 has_openmp <- tryCatch({
-  rangen::colRunif(2, 2, c(0, 0), c(1, 1), seed = rangen::new.seed(1),
+  rangen2::colRunif(2, 2, c(0, 0), c(1, 1), seed = rangen2::new.seed(1),
                    parallel = TRUE, cores = 2)
   TRUE
 }, error = function(e) !grepl("requires OpenMP", conditionMessage(e)))

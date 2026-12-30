@@ -1,4 +1,4 @@
 library(testthat)
-library(rangen)
+library(rangen2)
 
-test_check("rangen")
+test_check("rangen2")
